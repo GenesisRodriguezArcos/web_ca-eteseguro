@@ -1,0 +1,1088 @@
+<div class="civic-page mun-page">
+  <h1 class="sr-only">{{ isSuperAdmin ? 'Municipalidades' : 'Mi institución' }}</h1>
+
+  <section class="mun-shell" aria-label="Padrón de municipalidades">
+    <header class="mun-bar">
+      @if (isSuperAdmin) {
+        <div class="mun-tabs" role="group" aria-label="Filtrar por estado">
+          @for (
+            t of [
+              ['TODAS', 'Todas'],
+              ['ACTIVA', 'Activas'],
+              ['SUSPENDIDA', 'Suspendidas']
+            ];
+            track t[0]
+          ) {
+            <button
+              type="button"
+              class="mun-tabs__btn"
+              [class.mun-tabs__btn--active]="statusFilter === t[0]"
+              [attr.aria-pressed]="statusFilter === t[0]"
+              (click)="onSelectStatusFilter(t[0])"
+            >
+              {{ t[1] }}
+              <span class="mun-tabs__count">{{ count($any(t[0])) }}</span>
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="mun-bar__title">Ficha de tu municipalidad</p>
+      }
+
+      <div class="mun-bar__actions">
+        @if (isSuperAdmin) {
+          <label class="mun-search">
+            <span class="sr-only">Buscar municipalidad</span>
+            <svg
+              class="mun-icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m21 21-5.2-5.2M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z"
+              />
+            </svg>
+            <input
+              class="mun-search__input"
+              type="search"
+              [(ngModel)]="searchQuery"
+              placeholder="Nombre o RUC"
+              autocomplete="off"
+            />
+          </label>
+        }
+        <button
+          type="button"
+          class="mun-icon-btn"
+          (click)="onLoad()"
+          [disabled]="isLoading"
+          [attr.aria-label]="isLoading ? 'Actualizando' : 'Refrescar'"
+        >
+          <svg
+            class="mun-icon"
+            [class.mun-icon--spinning]="isLoading"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"
+            />
+          </svg>
+        </button>
+        @if (isSuperAdmin && canExport) {
+          <div class="mun-export" role="group" aria-label="Exportar padrón">
+            <button
+              type="button"
+              class="mun-btn mun-btn--ghost"
+              (click)="onExportReport('pdf')"
+              [disabled]="!!generatingReport || !visible.length"
+              [attr.aria-busy]="generatingReport === 'pdf'"
+              title="Padrón de las municipalidades listadas, en PDF"
+            >
+              {{ generatingReport === 'pdf' ? 'Generando…' : 'PDF' }}
+            </button>
+            <button
+              type="button"
+              class="mun-btn mun-btn--ghost"
+              (click)="onExportReport('xlsx')"
+              [disabled]="!!generatingReport || !visible.length"
+              [attr.aria-busy]="generatingReport === 'xlsx'"
+              title="Padrón y sus entidades, en Excel"
+            >
+              {{ generatingReport === 'xlsx' ? 'Generando…' : 'Excel' }}
+            </button>
+          </div>
+        }
+        @if (isSuperAdmin) {
+          <button type="button" class="mun-btn mun-btn--solid" (click)="onOpenNew()">
+            <svg
+              class="mun-icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Nueva municipalidad
+          </button>
+        }
+      </div>
+    </header>
+
+    <div class="mun-body">
+      @if (isLoading && !municipalities.length) {
+        <div class="mun-split" aria-hidden="true">
+          <ul class="mun-index mun-index--list">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <li class="mun-index__skel">
+                <span class="mun-seal mun-seal--sm"></span><span class="mun-skel__line"></span>
+              </li>
+            }
+          </ul>
+          <div class="mun-ficha mun-ficha--skel">
+            <span class="mun-skel__line"></span><span class="mun-skel__line"></span>
+          </div>
+        </div>
+      } @else if (loadError) {
+        <div class="mun-empty mun-empty--error" role="alert" aria-live="assertive">
+          <p class="mun-empty__title">No se pudieron cargar los datos</p>
+          <p class="mun-empty__text">{{ loadError }}</p>
+          <button type="button" class="mun-btn" (click)="onLoad()">Reintentar</button>
+        </div>
+      } @else if (!isSuperAdmin && selectedMunicipality) {
+        <ng-container *ngTemplateOutlet="ficha; context: { $implicit: selectedMunicipality }" />
+      } @else if (visible.length) {
+        <div class="mun-split">
+          <nav class="mun-index" aria-label="Municipalidades">
+            <ul class="mun-index__list">
+              @for (m of visible; track m.id) {
+                @let n = getName(m);
+                @let total = getEntitiesOf(m).length;
+                <li>
+                  <button
+                    type="button"
+                    class="mun-index__item"
+                    [class.mun-index__item--off]="m.status !== 'ACTIVA'"
+                    [class.mun-index__item--current]="selectedMunicipality?.id === m.id"
+                    [attr.aria-current]="selectedMunicipality?.id === m.id ? 'true' : null"
+                    (click)="onSelect(m)"
+                  >
+                    <span
+                      class="mun-seal mun-seal--sm"
+                      [attr.aria-hidden]="m.logoUrl ? null : 'true'"
+                    >
+                      @if (m.logoUrl) {
+                        <img
+                          class="mun-seal__image"
+                          [src]="m.logoUrl"
+                          [alt]="'Logo de ' + n.place"
+                        />
+                      } @else {
+                        {{ getInitials(m) }}
+                      }
+                    </span>
+                    <span class="mun-index__name">
+                      <span class="mun-index__lugar">{{ n.place }}</span>
+                      <span class="mun-index__meta">
+                        {{
+                          m.type === 'PROVINCIAL'
+                            ? 'Provincial'
+                            : m.type === 'DISTRITAL'
+                              ? 'Distrital'
+                              : 'Municipalidad'
+                        }}
+                        · {{ total }} {{ total === 1 ? 'entidad' : 'entidades' }}
+                      </span>
+                    </span>
+                    <span
+                      class="mun-dot"
+                      [class.mun-dot--off]="m.status !== 'ACTIVA'"
+                      [attr.title]="m.status === 'ACTIVA' ? 'Activa' : 'Suspendida'"
+                    >
+                      <span class="sr-only">{{
+                        m.status === 'ACTIVA' ? 'Activa' : 'Suspendida'
+                      }}</span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+          </nav>
+          @if (selectedMunicipality; as s) {
+            <ng-container *ngTemplateOutlet="ficha; context: { $implicit: s }" />
+          }
+        </div>
+      } @else if (municipalities.length) {
+        <div class="mun-empty">
+          <p class="mun-empty__title">Sin coincidencias</p>
+          <p class="mun-empty__text">Ninguna municipalidad coincide con la búsqueda o el filtro.</p>
+          <button type="button" class="mun-link" (click)="onClearFilters()">Ver todas</button>
+        </div>
+      } @else {
+        <div class="mun-empty">
+          <span class="mun-seal mun-seal--lg mun-seal--ghost" aria-hidden="true">+</span>
+          <p class="mun-empty__title">Aún no hay municipalidades</p>
+          <p class="mun-empty__text">
+            Cada municipalidad tiene sus propias entidades, personal y emergencias. Registra la
+            primera para empezar.
+          </p>
+          @if (isSuperAdmin) {
+            <button type="button" class="mun-btn mun-btn--solid" (click)="onOpenNew()">
+              Nueva municipalidad
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </section>
+</div>
+
+<!-- Ficha de registro: la misma para SUPER_ADMIN (columna derecha) y para el admin municipal (página completa). -->
+<ng-template #ficha let-m>
+  @let n = getName(m);
+  @let j = getJurisdiction(m);
+  @let r = getEntitiesSummary(m);
+  <article
+    class="mun-ficha"
+    [class.mun-ficha--off]="m.status !== 'ACTIVA'"
+    [attr.aria-labelledby]="'ficha-' + m.id"
+  >
+    <header class="mun-ficha__head">
+      <span class="mun-seal mun-seal--xl" [attr.aria-hidden]="m.logoUrl ? null : 'true'">
+        @if (m.logoUrl) {
+          <img class="mun-seal__image" [src]="m.logoUrl" [alt]="'Logo de ' + n.place" />
+        } @else {
+          {{ getInitials(m) }}
+        }
+      </span>
+      <div class="mun-ficha__title">
+        <p class="mun-ficha__kicker">
+          {{ n.kind || 'Municipalidad' }}
+          <span class="mun-status" [class.mun-status--off]="m.status !== 'ACTIVA'">{{
+            m.status === 'ACTIVA' ? 'Activa' : 'Suspendida'
+          }}</span>
+        </p>
+        <h2 class="mun-ficha__lugar" [id]="'ficha-' + m.id">{{ n.place }}</h2>
+        @if (j) {
+          <p class="mun-ficha__ruta">
+            @for (p of j.ruta; track $index) {
+              @if ($index) {
+                <span class="mun-ficha__sep" aria-hidden="true">/</span>
+              }
+              <span>{{ p }}</span>
+            }
+          </p>
+        }
+      </div>
+      <div class="mun-ficha__actions">
+        <button
+          type="button"
+          class="mun-btn mun-btn--solid"
+          (click)="onEdit(m)"
+          [disabled]="isSaving"
+        >
+          Editar datos
+        </button>
+        @if (canExport) {
+          <span class="mun-ficha__export">
+            Ficha:
+            <button
+              type="button"
+              class="mun-link"
+              (click)="onExportReport('pdf', m)"
+              [disabled]="!!generatingReport"
+              [attr.aria-busy]="generatingReport === 'ficha-pdf'"
+            >
+              {{ generatingReport === 'ficha-pdf' ? 'Generando…' : 'PDF' }}
+            </button>
+            <button
+              type="button"
+              class="mun-link"
+              (click)="onExportReport('xlsx', m)"
+              [disabled]="!!generatingReport"
+              [attr.aria-busy]="generatingReport === 'ficha-xlsx'"
+            >
+              {{ generatingReport === 'ficha-xlsx' ? 'Generando…' : 'Excel' }}
+            </button>
+          </span>
+        }
+        @if (isSuperAdmin) {
+          @if (m.email) {
+            <button
+              type="button"
+              class="mun-link"
+              (click)="onResendPassword(m)"
+              [disabled]="isSaving"
+              [attr.title]="'Envía una contraseña temporal a ' + m.email"
+            >
+              Reenviar contraseña
+            </button>
+          }
+          <button
+            type="button"
+            class="mun-link"
+            [class.mun-link--danger]="m.status === 'ACTIVA'"
+            (click)="onToggleStatus(m)"
+            [disabled]="isSaving"
+          >
+            {{ m.status === 'ACTIVA' ? 'Suspender' : 'Reactivar' }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <!-- Datos de registro: como la cabecera de un padrón oficial. -->
+    <dl class="mun-ledger">
+      <div class="mun-ledger__block">
+        <dt class="mun-ledger__term">RUC</dt>
+        <dd class="mun-mono mun-ledger__value">{{ m.ruc }}</dd>
+      </div>
+      <div class="mun-ledger__block mun-ledger__block-block">
+        <dt class="mun-ledger__term">Tipo</dt>
+        <dd class="mun-ledger__value">
+          {{ m.type === 'PROVINCIAL' ? 'Provincial' : m.type === 'DISTRITAL' ? 'Distrital' : '—' }}
+        </dd>
+      </div>
+      <div class="mun-ledger__block mun-ledger__block-block">
+        <dt class="mun-ledger__term">UBIGEO sede</dt>
+        <dd class="mun-mono mun-ledger__value" [class.mun-muted]="!m.ubigeo">
+          {{ m.ubigeo || 'Sin registrar' }}
+        </dd>
+      </div>
+      <div class="mun-ledger__block mun-ledger__block-block">
+        <dt class="mun-ledger__term">Entidades</dt>
+        <dd class="mun-mono mun-ledger__value">
+          {{ r.total }} <span class="mun-ledger__sub">{{ r.active }} activas</span>
+        </dd>
+      </div>
+    </dl>
+
+    @if (!m.ubigeo || !m.type) {
+      <!-- Registros anteriores al UBIGEO: sin él no se valida qué entidades caen en su jurisdicción. -->
+      <div class="mun-notice" role="status">
+        <p class="mun-notice__text">
+          <strong>Falta la jurisdicción.</strong>
+          Sin distrito sede y tipo no se puede comprobar qué entidades le pertenecen.
+        </p>
+        @if (isSuperAdmin) {
+          <button type="button" class="mun-btn" (click)="onEdit(m)" [disabled]="isSaving">
+            Completar ahora
+          </button>
+        }
+      </div>
+    }
+
+    <div class="mun-ficha__grid">
+      <section class="mun-block" aria-label="Jurisdicción y contacto">
+        <h3 class="mun-block__title">Jurisdicción</h3>
+        <p class="mun-block__lead" [class.mun-muted]="!j">
+          {{ j ? j.cobertura : 'Sin UBIGEO registrado' }}
+        </p>
+
+        <h3 class="mun-block__title">Contacto</h3>
+        <dl class="mun-contact-list">
+          <div class="mun-contact-list__block">
+            <dt class="mun-contact-list__term">Teléfono</dt>
+            <dd class="mun-contact-list__value">
+              @if (m.phone) {
+                <a class="mun-contact-list__link" [href]="'tel:' + m.phone">{{ m.phone }}</a>
+              } @else {
+                <span class="mun-muted">Sin registrar</span>
+              }
+            </dd>
+          </div>
+          <div class="mun-contact-list__block">
+            <dt class="mun-contact-list__term">Email</dt>
+            <dd class="mun-contact-list__value">
+              @if (m.email) {
+                <a class="mun-contact-list__link" [href]="'mailto:' + m.email">{{ m.email }}</a>
+              } @else {
+                <span class="mun-muted">Sin registrar</span>
+              }
+            </dd>
+          </div>
+          <div class="mun-contact-list__block">
+            <dt class="mun-contact-list__term">Dirección</dt>
+            <dd class="mun-contact-list__value" [class.mun-muted]="!m.address">
+              {{ m.address || 'Sin registrar' }}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="mun-block mun-block--map" aria-label="Ubicación de la sede">
+        @if (m.location) {
+          <div class="mun-ficha__map">
+            <app-geo-map-picker
+              mode="viewer"
+              [lat]="m.location.lat"
+              [lng]="m.location.lng"
+              height="100%"
+              [zoom]="15"
+              markerTitle="Sede municipal"
+            />
+          </div>
+          <p class="mun-ficha__coords">
+            <span class="mun-mono">{{ m.location.lat }}, {{ m.location.lng }}</span>
+            <a
+              class="mun-link"
+              target="_blank"
+              rel="noopener"
+              [href]="
+                'https://www.openstreetmap.org/?mlat=' +
+                m.location.lat +
+                '&mlon=' +
+                m.location.lng +
+                '#map=17/' +
+                m.location.lat +
+                '/' +
+                m.location.lng
+              "
+            >
+              Abrir mapa
+            </a>
+          </p>
+        } @else {
+          <p class="mun-block__lead mun-muted">Sede sin ubicación en el mapa.</p>
+        }
+      </section>
+    </div>
+
+    <section class="mun-block mun-ents" [attr.aria-labelledby]="'ents-' + m.id">
+      <div class="mun-ents__head">
+        <h3 class="mun-block__title" [id]="'ents-' + m.id">Entidades de la municipalidad</h3>
+        @if (r.total) {
+          <a
+            class="mun-link"
+            routerLink="/entidades"
+            [queryParams]="isSuperAdmin ? { municipalidad: m.id } : {}"
+          >
+            Ver {{ r.total === 1 ? 'la entidad' : 'las ' + r.total + ' entidades' }} →
+          </a>
+        }
+      </div>
+      @if (r.total) {
+        <!-- Barra de composición: cada tramo es la proporción real de ese tipo. -->
+        <div
+          class="mun-ents__bar"
+          role="img"
+          [attr.aria-label]="'Composición por tipo: ' + r.byType.length + ' tipos'"
+        >
+          @for (t of r.byType; track t[0]) {
+            <span
+              class="mun-ents__bar-text"
+              [style.flex-grow]="t[1]"
+              [attr.data-i]="$index % 5"
+            ></span>
+          }
+        </div>
+        <ul class="mun-ents__tipos">
+          @for (t of r.byType; track t[0]) {
+            <li class="mun-ents__tipos-item" [attr.data-i]="$index % 5">
+              <span class="mun-ents__sw" aria-hidden="true"></span>{{ getEntityType(t[0]) }}
+              <strong class="mun-mono mun-ents__tipos-strong">{{ t[1] }}</strong>
+            </li>
+          }
+        </ul>
+        <table class="mun-ents__table">
+          <thead>
+            <tr>
+              <th class="mun-ents__table-head-cell" scope="col">Entidad</th>
+              <th class="mun-ents__table-head-cell" scope="col">Tipo</th>
+              <th class="mun-ents__table-head-cell" scope="col">Distrito</th>
+              <th class="mun-ents__table-head-cell" scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of getEntitiesOf(m).slice(0, 5); track e.id) {
+              <tr>
+                <td class="mun-ents__name mun-ents__table-cell">{{ e.businessName }}</td>
+                <td class="mun-ents__table-cell">{{ getEntityType(e.entityType) }}</td>
+                <td class="mun-ents__table-cell" [class.mun-muted]="!e.ubigeo">
+                  {{ getDistrictOf(e) || '—' }}
+                </td>
+                <td class="mun-ents__table-cell">
+                  <span class="mun-status" [class.mun-status--off]="e.status !== 'ACTIVO'">{{
+                    e.status === 'ACTIVO' ? 'Activa' : 'Inactiva'
+                  }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (r.total > 5) {
+          <p class="mun-ents__more">y {{ r.total - 5 }} más.</p>
+        }
+      } @else {
+        <p class="mun-block__lead mun-muted">
+          Aún no tiene entidades.
+          <a class="mun-link" routerLink="/entidades">Registrarlas en Entidades</a>
+        </p>
+      }
+    </section>
+
+    @if (!isSuperAdmin) {
+      <p class="mun-note">
+        El RUC, el tipo y la jurisdicción los gestiona el administrador del sistema.
+      </p>
+    }
+  </article>
+</ng-template>
+
+@if (isModalOpen) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-muni-title"
+    appDialog
+    (dialogClose)="onCloseModal()"
+  >
+    <div class="civic-modal civic-modal--xl mun-modal">
+      <header class="mun-modal__header">
+        <div>
+          <p class="mun-kicker">{{ form.id ? 'Editar municipalidad' : 'Alta de municipalidad' }}</p>
+          <h2 id="modal-muni-title" class="mun-modal__title">
+            {{ form.id ? form.businessName : 'Nueva municipalidad' }}
+          </h2>
+        </div>
+        <button type="button" class="mun-icon-btn" (click)="onCloseModal()" aria-label="Cerrar">
+          <svg
+            class="mun-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="mun-modal__body mun-wiz">
+        <nav class="mun-steps" aria-label="Secciones del formulario">
+          <ol class="mun-steps__list">
+            @for (p of steps; track p.id; let i = $index) {
+              @let e = getStepStatus(i);
+              <li>
+                <button
+                  type="button"
+                  class="mun-steps__btn"
+                  [class.mun-steps__btn--active]="step === i"
+                  [class.mun-steps__btn--done]="e.isReady"
+                  [class.mun-steps__btn--error]="getStepWithError(i)"
+                  [attr.aria-current]="step === i ? 'step' : null"
+                  (click)="onGoToStep(i)"
+                >
+                  <span class="mun-steps__num" aria-hidden="true">
+                    @if (e.isReady && step !== i) {
+                      <svg
+                        class="mun-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="m4.5 12.75 6 6 9-13.5"
+                        />
+                      </svg>
+                    } @else {
+                      {{ i + 1 }}
+                    }
+                  </span>
+                  <span class="mun-steps__txt">
+                    <strong class="mun-steps__txt-strong">{{ p.title }}</strong>
+                    <span class="mun-steps__txt-text">{{ e.text }}</span>
+                  </span>
+                </button>
+              </li>
+            }
+          </ol>
+        </nav>
+
+        <section class="mun-pane" aria-labelledby="mun-pane-title">
+          <header class="mun-pane__head">
+            <p class="mun-pane__step">Sección {{ step + 1 }} de {{ steps.length }}</p>
+            <h3 id="mun-pane-title" class="mun-pane__title">{{ steps[step].title }}</h3>
+            <p class="mun-pane__lead">{{ steps[step].lead }}</p>
+          </header>
+
+          @switch (steps[step].id) {
+            @case ('identidad') {
+              <div class="mun-ident">
+                <!-- Logo: el mismo sello del padrón, que acepta clic o arrastrar una imagen. -->
+                <div class="mun-logo">
+                  <label
+                    class="mun-logo__drop"
+                    [class.mun-logo__drop--busy]="isUploadingLogo"
+                    [class.mun-logo__drop--has-img]="logoPreview"
+                    (dragover)="$event.preventDefault()"
+                    (drop)="$event.preventDefault(); onChooseLogo($event.dataTransfer?.files?.[0])"
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      class="sr-only"
+                      [disabled]="isUploadingLogo"
+                      (change)="
+                        onChooseLogo($any($event.target).files?.[0]); $any($event.target).value = ''
+                      "
+                    />
+                    @if (logoPreview) {
+                      <img
+                        class="mun-logo__drop-image"
+                        [src]="logoPreview"
+                        alt="Logo de la municipalidad"
+                      />
+                    } @else {
+                      <svg
+                        class="mun-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M2.25 15.75l5.16-5.16a2.25 2.25 0 013.18 0l5.16 5.16m-1.5-1.5l1.41-1.41a2.25 2.25 0 013.18 0l2.91 2.91M3.75 21h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v13.5a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V9.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"
+                        />
+                      </svg>
+                    }
+                    <span class="sr-only">Subir logo</span>
+                  </label>
+                  <div class="mun-logo__copy">
+                    <p class="mun-logo__title">Logo <span class="mun-opt">opcional</span></p>
+                    <p class="mun-field__hint" aria-live="polite">
+                      @if (isUploadingLogo) {
+                        Subiendo…
+                      } @else {
+                        PNG, JPG o SVG · 2 MB
+                      }
+                    </p>
+                    <div class="mun-logo__actions">
+                      <label
+                        class="mun-btn mun-btn--ghost mun-btn--sm"
+                        [class.mun-btn--disabled]="isUploadingLogo"
+                      >
+                        <input
+                          type="file"
+                          accept="image/*"
+                          class="sr-only"
+                          [disabled]="isUploadingLogo"
+                          [attr.aria-invalid]="!!logoError"
+                          [attr.aria-describedby]="logoError ? 'mun-logo-error' : null"
+                          (change)="
+                            onChooseLogo($any($event.target).files?.[0]);
+                            $any($event.target).value = ''
+                          "
+                        />
+                        {{ logoPreview ? 'Cambiar' : 'Elegir imagen' }}
+                      </label>
+                      @if (logoPreview && !isUploadingLogo) {
+                        <button
+                          type="button"
+                          class="mun-link mun-link--danger"
+                          (click)="onRemoveLogo()"
+                        >
+                          Quitar
+                        </button>
+                      }
+                    </div>
+                    @if (logoError) {
+                      <p
+                        id="mun-logo-error"
+                        class="mun-field__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ logoError }}
+                      </p>
+                    }
+                  </div>
+                </div>
+
+                <div class="mun-ident__fields">
+                  <div class="mun-field" [class.mun-field--invalid]="hasError('ruc')">
+                    <label class="mun-field__label" for="mun-ruc"
+                      >RUC <span class="mun-req" aria-hidden="true">*</span>
+                      <span class="mun-count mun-mono" aria-hidden="true"
+                        >{{ form.ruc.length }}/11</span
+                      >
+                    </label>
+                    <input
+                      id="mun-ruc"
+                      class="mun-input mun-mono"
+                      maxlength="11"
+                      inputmode="numeric"
+                      pattern="[0-9]*"
+                      autocomplete="off"
+                      placeholder="20xxxxxxxxx"
+                      [value]="form.ruc"
+                      (input)="onTypeRuc($any($event.target))"
+                      (blur)="onValidateField('ruc')"
+                      [disabled]="!!form.id"
+                      [attr.aria-invalid]="hasError('ruc')"
+                      [attr.aria-describedby]="hasError('ruc') ? 'mun-ruc-error' : null"
+                    />
+                    @if (hasError('ruc')) {
+                      <p
+                        id="mun-ruc-error"
+                        class="mun-field__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['ruc'] }}
+                      </p>
+                    } @else {
+                      <p class="mun-field__hint">
+                        {{
+                          form.id
+                            ? 'Usuario de la cuenta titular; no se cambia.'
+                            : 'Empieza con 20. Será el usuario de la cuenta titular.'
+                        }}
+                      </p>
+                    }
+                  </div>
+                  <div class="mun-field" [class.mun-field--invalid]="hasError('businessName')">
+                    <label class="mun-field__label" for="mun-razon"
+                      >Razón social <span class="mun-req" aria-hidden="true">*</span></label
+                    >
+                    <input
+                      id="mun-razon"
+                      class="mun-input"
+                      maxlength="200"
+                      placeholder="Municipalidad Distrital de…"
+                      [(ngModel)]="form.businessName"
+                      (blur)="onValidateField('businessName')"
+                      [attr.aria-invalid]="hasError('businessName')"
+                      [attr.aria-describedby]="
+                        hasError('businessName') ? 'mun-razon-social-error' : null
+                      "
+                    />
+                    @if (hasError('businessName')) {
+                      <p
+                        id="mun-razon-social-error"
+                        class="mun-field__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['businessName'] }}
+                      </p>
+                    }
+                  </div>
+                  <div class="mun-field" [class.mun-field--invalid]="hasError('email')">
+                    <label class="mun-field__label" for="mun-email"
+                      >Email <span class="mun-req" aria-hidden="true">*</span></label
+                    >
+                    <input
+                      id="mun-email"
+                      type="email"
+                      class="mun-input"
+                      autocomplete="email"
+                      maxlength="120"
+                      placeholder="mesadepartes@…gob.pe"
+                      [(ngModel)]="form.email"
+                      (blur)="onValidateField('email')"
+                      [attr.aria-invalid]="hasError('email')"
+                      [attr.aria-describedby]="hasError('email') ? 'mun-email-error' : null"
+                    />
+                    @if (hasError('email')) {
+                      <p
+                        id="mun-email-error"
+                        class="mun-field__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['email'] }}
+                      </p>
+                    } @else {
+                      <p class="mun-field__hint">
+                        {{
+                          form.id
+                            ? 'Aquí llega la contraseña temporal si se reenvía.'
+                            : 'Aquí llega la contraseña temporal de la cuenta titular (usuario: el RUC).'
+                        }}
+                      </p>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+            @case ('jurisdiccion') {
+              <div class="mun-grid">
+                <div
+                  class="mun-field mun-field--wide"
+                  role="radiogroup"
+                  aria-labelledby="mun-tipo-lbl"
+                >
+                  <span id="mun-tipo-lbl" class="mun-field__label"
+                    >Tipo <span class="mun-req" aria-hidden="true">*</span></span
+                  >
+                  <div class="mun-choice">
+                    @for (t of municipalityTypes; track t.value) {
+                      <label
+                        class="mun-choice__opt mun-field__label"
+                        [class.mun-choice__opt--on]="form.kind === t.value"
+                        [class.mun-choice__opt--disabled]="!isSuperAdmin"
+                      >
+                        <input
+                          type="radio"
+                          name="mun-tipo"
+                          class="sr-only"
+                          [value]="t.value"
+                          [(ngModel)]="form.kind"
+                          [disabled]="!isSuperAdmin"
+                        />
+                        <strong class="mun-choice__opt-strong">{{ t.name }}</strong>
+                        <span class="mun-choice__opt-text">{{ t.scope }}</span>
+                      </label>
+                    }
+                  </div>
+                </div>
+                <div
+                  class="mun-field mun-field--wide"
+                  [class.mun-field--invalid]="hasError('ubigeo')"
+                >
+                  <span class="mun-field__label"
+                    >Distrito sede <span class="mun-opt">UBIGEO INEI</span>
+                    <span class="mun-req" aria-hidden="true">*</span></span
+                  >
+                  <div class="mun-ubigeo">
+                    <app-cascading-select
+                      class="mun-ubigeo__select"
+                      selectClass="mun-input"
+                      [levels]="ubigeoLevels"
+                      [isDisabled]="!isSuperAdmin"
+                      [isInvalid]="hasError('ubigeo')"
+                      (levelChange)="onUbigeoLevelChange($event)"
+                      aria-describedby="mun-ubigeo-error"
+                    />
+                    <aside class="mun-ubigeo__resumen" aria-live="polite">
+                      @if (formJurisdiction; as j) {
+                        <p class="mun-ubigeo__code mun-mono mun-ubigeo__resumen-text">
+                          {{ form.ubigeo }}
+                        </p>
+                        <p class="mun-ubigeo__ruta mun-ubigeo__resumen-text">
+                          {{ j.ruta.join(' › ') }}
+                        </p>
+                        <p class="mun-ubigeo__cob mun-ubigeo__resumen-text">{{ j.cobertura }}</p>
+                      } @else {
+                        <p class="mun-ubigeo__vacio mun-ubigeo__resumen-text">
+                          Elige departamento, provincia y distrito. Aquí verás qué cubre la
+                          municipalidad.
+                        </p>
+                      }
+                    </aside>
+                  </div>
+                  @if (hasError('ubigeo')) {
+                    <p
+                      id="mun-ubigeo-error"
+                      class="mun-field__error"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['ubigeo'] }}
+                    </p>
+                  } @else if (!isSuperAdmin) {
+                    <p class="mun-field__hint">
+                      Solo el administrador del sistema cambia la jurisdicción.
+                    </p>
+                  }
+                </div>
+              </div>
+            }
+            @case ('sede') {
+              <div
+                class="mun-sede"
+                role="group"
+                aria-label="Ubicación de la sede"
+                [class.mun-sede--invalid]="hasError('lat')"
+                [attr.aria-describedby]="hasError('lat') ? 'mun-lat-error' : null"
+              >
+                <div class="mun-map">
+                  <app-geo-map-picker
+                    class="mun-map__app-geo-map-picker"
+                    [lat]="location?.lat"
+                    [lng]="location?.lng"
+                    height="100%"
+                    [zoom]="16"
+                    markerTitle="Sede municipal"
+                    hint="Haz clic en el mapa para marcar la sede"
+                    (locationChange)="onSetLocation($event)"
+                    [isLocating]="isLocating"
+                    (gpsRequest)="onUseGps()"
+                  />
+                  <form class="mun-place" role="search" (ngSubmit)="onSearchPlace()">
+                    <label class="mun-search mun-place__bar">
+                      <span class="sr-only">Buscar lugar</span>
+                      <svg
+                        class="mun-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="m21 21-5.2-5.2M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z"
+                        />
+                      </svg>
+                      <input
+                        class="mun-search__input"
+                        type="search"
+                        name="lugar"
+                        [(ngModel)]="placeQuery"
+                        placeholder="Busca el distrito, plaza o calle"
+                        autocomplete="off"
+                        aria-label="Buscar un lugar en el mapa"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      class="mun-btn mun-btn--ghost"
+                      [disabled]="isSearchingPlace || placeQuery.trim().length < 3"
+                    >
+                      {{ isSearchingPlace ? 'Buscando…' : 'Buscar' }}
+                    </button>
+                    @if (places.length) {
+                      <ul class="mun-place__results" aria-label="Resultados">
+                        @for (l of places; track $index) {
+                          <li>
+                            <button
+                              class="mun-place__results-button"
+                              type="button"
+                              (click)="onChoosePlace(l)"
+                            >
+                              <strong class="mun-place__results-strong">{{ l.name }}</strong>
+                              <span class="mun-place__results-text">{{ l.detail }}</span>
+                            </button>
+                          </li>
+                        }
+                      </ul>
+                    }
+                  </form>
+                  @if (placeError) {
+                    <p class="mun-place__msg" role="status">{{ placeError }}</p>
+                  }
+                </div>
+                @if (hasError('lat')) {
+                  <p id="mun-lat-error" class="mun-field__error" role="alert" aria-live="assertive">
+                    {{ errors['lat'] }}
+                  </p>
+                }
+
+                <div class="mun-field mun-field--wide">
+                  <label class="mun-field__label" for="mun-dir">Dirección</label>
+                  <input
+                    id="mun-dir"
+                    class="mun-input"
+                    maxlength="255"
+                    placeholder="Jr. Bolognesi 250"
+                    [(ngModel)]="form.address"
+                  />
+                </div>
+              </div>
+            }
+            @default {
+              <div class="mun-grid mun-grid--2">
+                <div class="mun-field" [class.mun-field--invalid]="hasError('phone')">
+                  <label class="mun-field__label" for="mun-tel">Teléfono</label>
+                  <input
+                    id="mun-tel"
+                    class="mun-input"
+                    inputmode="tel"
+                    autocomplete="tel"
+                    maxlength="20"
+                    placeholder="(01) 581-2015"
+                    [value]="form.phone"
+                    (input)="onTypePhone($any($event.target))"
+                    (blur)="onValidateField('phone')"
+                    [attr.aria-invalid]="hasError('phone')"
+                    [attr.aria-describedby]="hasError('phone') ? 'mun-telefono-error' : null"
+                  />
+                  @if (hasError('phone')) {
+                    <p
+                      id="mun-telefono-error"
+                      class="mun-field__error"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['phone'] }}
+                    </p>
+                  }
+                </div>
+              </div>
+            }
+          }
+
+          @if (modalError) {
+            <p class="mun-modal__error" role="alert" aria-live="assertive">{{ modalError }}</p>
+          }
+        </section>
+      </div>
+
+      <footer class="mun-modal__footer">
+        <button
+          type="button"
+          class="mun-link mun-modal__cancel"
+          (click)="onCloseModal()"
+          [disabled]="isSaving"
+        >
+          Cancelar
+        </button>
+        @if (step > 0) {
+          <button type="button" class="mun-btn mun-btn--ghost" (click)="onPreviousStep()">
+            Anterior
+          </button>
+        }
+        @if (step < steps.length - 1) {
+          <button type="button" class="mun-btn mun-btn--ghost" (click)="onNextStep()">
+            Siguiente: {{ steps[step + 1].title }}
+          </button>
+        }
+        <button
+          type="button"
+          class="mun-btn mun-btn--solid"
+          (click)="onSave()"
+          [disabled]="isSaving || isUploadingLogo"
+        >
+          {{ isSaving ? 'Guardando…' : form.id ? 'Guardar cambios' : 'Crear municipalidad' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}
+
+@if (municipalityToSuspend; as m) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="mun-susp-title"
+    aria-describedby="mun-susp-desc"
+    appDialog
+    (dialogClose)="onCancelSuspend()"
+  >
+    <div class="civic-modal civic-modal--sm mun-modal">
+      <header class="mun-modal__header">
+        <div>
+          <h2 id="mun-susp-title" class="mun-modal__title">¿Suspender {{ getName(m).place }}?</h2>
+          <p id="mun-susp-desc" class="mun-modal__text">
+            Su personal y sus entidades no podrán ingresar hasta que la reactives. Los datos se
+            conservan.
+          </p>
+        </div>
+      </header>
+      <footer class="mun-modal__footer">
+        <button type="button" class="mun-btn mun-btn--ghost" (click)="onCancelSuspend()">
+          Cancelar
+        </button>
+        <button type="button" class="mun-btn mun-btn--danger" (click)="onConfirmSuspension()">
+          Suspender
+        </button>
+      </footer>
+    </div>
+  </div>
+}

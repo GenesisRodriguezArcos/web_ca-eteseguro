@@ -1,0 +1,943 @@
+<div class="civic-page sol-page">
+  <h1 class="sr-only">Solicitudes de registro</h1>
+  <a class="sol-skip" href="#sol-queue-title">Ir a la cola de revisión</a>
+  <a class="sol-skip" href="#sol-dossier">Ir al expediente</a>
+
+  <section class="sol-shell" aria-label="Cola de verificación">
+    <header class="sol-bar">
+      <div
+        class="sol-tabs"
+        role="tablist"
+        aria-label="Estado de solicitudes"
+        (keydown)="onNavigateTabs($event)"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="sol-tabs__btn"
+          id="sol-tab-pendientes"
+          [class.sol-tabs__btn--active]="filter === 'PENDIENTE_APROBACION'"
+          [attr.aria-selected]="filter === 'PENDIENTE_APROBACION'"
+          [attr.tabindex]="filter === 'PENDIENTE_APROBACION' ? 0 : -1"
+          aria-controls="sol-queue-panel"
+          (click)="onChangeFilter('PENDIENTE_APROBACION')"
+        >
+          Pendientes
+          <span class="sol-tabs__count">{{ pendingCount }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="sol-tabs__btn"
+          id="sol-tab-rechazadas"
+          [class.sol-tabs__btn--active]="filter === 'RECHAZADO'"
+          [attr.aria-selected]="filter === 'RECHAZADO'"
+          [attr.tabindex]="filter === 'RECHAZADO' ? 0 : -1"
+          aria-controls="sol-queue-panel"
+          (click)="onChangeFilter('RECHAZADO')"
+        >
+          Rechazadas
+          <span class="sol-tabs__count">{{ rejectedCount }}</span>
+        </button>
+      </div>
+      <div class="sol-bar__actions">
+        <button
+          type="button"
+          class="sol-icon-btn"
+          (click)="onLoad()"
+          [disabled]="isLoading"
+          [attr.aria-label]="isLoading ? 'Actualizando' : 'Refrescar solicitudes'"
+        >
+          <svg
+            class="sol-icon sol-icon-btn__icon"
+            [class.sol-icon--spinning]="isLoading"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section
+      class="sol-board"
+      [class.sol-board--detail]="!!selectedRequest"
+      aria-label="Solicitudes y expediente"
+    >
+      <aside class="sol-queue" aria-labelledby="sol-queue-title">
+        <h2 id="sol-queue-title" class="sr-only" tabindex="-1">Cola de revisión</h2>
+
+        <!-- Peldaños de espera: filtro compacto sobre la cola que filtran. -->
+        @if (filter === 'PENDIENTE_APROBACION') {
+          <div class="sol-ladder" role="group" aria-label="Filtrar por tiempo en cola">
+            <button
+              type="button"
+              class="sol-ladder__step"
+              [class.sol-ladder__step--active]="waitFilter === 'all'"
+              [attr.aria-pressed]="waitFilter === 'all'"
+              (click)="onViewPending()"
+            >
+              <span class="sol-ladder__n">{{ pendingCount }}</span>
+              <span class="sol-ladder__copy">
+                <span class="sol-ladder__title">En cola</span>
+                <span class="sol-ladder__note">Esperan revisión</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="sol-ladder__step"
+              data-tono="urgente"
+              [class.sol-ladder__step--active]="waitFilter === 'oldest'"
+              [attr.aria-pressed]="waitFilter === 'oldest'"
+              (click)="onShowWait('oldest')"
+            >
+              <span class="sol-ladder__n">{{ urgentCount }}</span>
+              <span class="sol-ladder__copy">
+                <span class="sol-ladder__title">Más de 3 días</span>
+                <span class="sol-ladder__note">Atender primero</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="sol-ladder__step"
+              data-tono="nueva"
+              [class.sol-ladder__step--active]="waitFilter === 'newest'"
+              [attr.aria-pressed]="waitFilter === 'newest'"
+              (click)="onShowWait('newest')"
+            >
+              <span class="sol-ladder__n">{{ recentCount }}</span>
+              <span class="sol-ladder__copy">
+                <span class="sol-ladder__title">Últimas 24 h</span>
+                <span class="sol-ladder__note">Recién llegadas</span>
+              </span>
+            </button>
+          </div>
+        }
+
+        <div class="sol-queue__search">
+          <div class="sol-search__bar">
+            <label class="sol-search__label" for="sol-buscar">Buscar en la cola</label>
+            <button
+              type="button"
+              class="sol-filter-toggle"
+              id="sol-filter-toggle"
+              [class.sol-filter-toggle--open]="isFiltersOpen"
+              [class.sol-filter-toggle--has-active]="hasExtraFilters"
+              [attr.aria-expanded]="isFiltersOpen"
+              [attr.aria-label]="isFiltersOpen ? 'Ocultar filtros' : 'Mostrar más filtros'"
+              aria-controls="sol-filtros"
+              (click)="onToggleFilters()"
+            >
+              <svg
+                class="sol-icon"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"
+                />
+              </svg>
+              Filtros
+              @if (hasExtraFilters) {
+                <span class="sol-filter-toggle__count" aria-hidden="true">{{
+                  activeFilterCount
+                }}</span>
+              }
+              <svg
+                class="sol-filter-toggle__chevron"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                />
+              </svg>
+            </button>
+          </div>
+          <div class="civic-search">
+            <svg
+              class="civic-search__icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+              />
+            </svg>
+            <input
+              id="sol-buscar"
+              type="search"
+              class="civic-input"
+              [(ngModel)]="searchQuery"
+              placeholder="Buscar nombre o DNI"
+              autocomplete="off"
+            />
+          </div>
+          <div
+            class="sol-filters-clip"
+            id="sol-filtros"
+            [class.sol-filters-clip--open]="isFiltersOpen"
+            [attr.aria-hidden]="!isFiltersOpen"
+            [attr.inert]="isFiltersOpen ? null : ''"
+          >
+            <div class="sol-filters">
+              <fieldset class="sol-filters__group">
+                <legend class="sol-filters__group-legend">Tiempo en cola</legend>
+                <div class="sol-chips" role="group" aria-label="Filtrar por espera">
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="waitFilter === 'all'"
+                    [attr.aria-pressed]="waitFilter === 'all'"
+                    (click)="onSetWaitFilter('all')"
+                  >
+                    Todas
+                  </button>
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="waitFilter === 'oldest'"
+                    [attr.aria-pressed]="waitFilter === 'oldest'"
+                    (click)="onSetWaitFilter('oldest')"
+                  >
+                    Más de 3 días
+                  </button>
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="waitFilter === 'newest'"
+                    [attr.aria-pressed]="waitFilter === 'newest'"
+                    (click)="onSetWaitFilter('newest')"
+                  >
+                    Últimas 24 h
+                  </button>
+                </div>
+              </fieldset>
+              <fieldset class="sol-filters__group">
+                <legend class="sol-filters__group-legend">RENIEC</legend>
+                <div class="sol-chips" role="group" aria-label="Filtrar por RENIEC">
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="reniecFilter === 'all'"
+                    [attr.aria-pressed]="reniecFilter === 'all'"
+                    (click)="onSetReniecFilter('all')"
+                  >
+                    Todas
+                  </button>
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="reniecFilter === 'match'"
+                    [attr.aria-pressed]="reniecFilter === 'match'"
+                    (click)="onSetReniecFilter('match')"
+                  >
+                    Coincide
+                  </button>
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="reniecFilter === 'mismatch'"
+                    [attr.aria-pressed]="reniecFilter === 'mismatch'"
+                    (click)="onSetReniecFilter('mismatch')"
+                  >
+                    No coincide
+                  </button>
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="reniecFilter === 'error'"
+                    [attr.aria-pressed]="reniecFilter === 'error'"
+                    (click)="onSetReniecFilter('error')"
+                  >
+                    Error
+                  </button>
+                  <button
+                    type="button"
+                    class="sol-chips__btn"
+                    [class.sol-chips__btn--active]="reniecFilter === 'pending'"
+                    [attr.aria-pressed]="reniecFilter === 'pending'"
+                    (click)="onSetReniecFilter('pending')"
+                  >
+                    Sin consulta
+                  </button>
+                </div>
+              </fieldset>
+              <div class="sol-filters__foot">
+                <button
+                  type="button"
+                  class="sol-link"
+                  [disabled]="!hasQueueFilter"
+                  (click)="onClearQueueFilters()"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        @if (isLoading) {
+          <div
+            class="sol-queue__scroll"
+            id="sol-queue-panel"
+            role="status"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <span class="sr-only">Cargando solicitudes</span>
+            @for (sk of [1, 2, 3, 4, 5, 6]; track sk) {
+              <div class="sol-skel" aria-hidden="true">
+                <span class="sol-skel__avatar"></span>
+                <span class="sol-skel__lines">
+                  <span class="sol-skel__line"></span>
+                  <span class="sol-skel__line sol-skel__line--short"></span>
+                </span>
+              </div>
+            }
+          </div>
+        } @else if (loadError) {
+          <div
+            class="sol-empty sol-empty--error"
+            id="sol-queue-panel"
+            role="alert"
+            aria-live="assertive"
+          >
+            <p class="sol-empty__title">No se pudo cargar la cola</p>
+            <p class="sol-empty__text">{{ loadError }}</p>
+            <button type="button" class="sol-btn sol-btn--ghost" (click)="onLoad()">
+              Reintentar
+            </button>
+          </div>
+        } @else if (filteredRequests.length === 0) {
+          <div
+            class="sol-empty"
+            id="sol-queue-panel"
+            role="tabpanel"
+            aria-labelledby="sol-tab-pendientes sol-tab-rechazadas"
+          >
+            <svg
+              class="sol-empty__icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              @if (hasQueueFilter) {
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+                />
+              } @else if (filter === 'PENDIENTE_APROBACION') {
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                />
+              } @else {
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"
+                />
+              }
+            </svg>
+            <p class="sol-empty__title">
+              @if (hasQueueFilter) {
+                Sin coincidencias
+              } @else if (filter === 'PENDIENTE_APROBACION') {
+                Cola al día
+              } @else {
+                Sin rechazos
+              }
+            </p>
+            <p class="sol-empty__text">
+              @if (searchQuery.trim()) {
+                No hay solicitudes que coincidan con «{{ searchQuery.trim() }}».
+              } @else if (hasExtraFilters) {
+                Ninguna solicitud cumple los filtros elegidos.
+              } @else if (filter === 'PENDIENTE_APROBACION') {
+                No hay personas esperando aprobación en este momento.
+              } @else {
+                Aún no se ha rechazado ninguna solicitud de registro.
+              }
+            </p>
+            @if (hasQueueFilter) {
+              <button type="button" class="sol-btn sol-btn--ghost" (click)="onClearQueueFilters()">
+                Limpiar filtros
+              </button>
+            }
+          </div>
+        } @else {
+          <div
+            class="sol-queue__scroll"
+            id="sol-queue-panel"
+            role="tabpanel"
+            aria-labelledby="sol-tab-pendientes sol-tab-rechazadas"
+          >
+            <ul
+              class="sol-queue__list"
+              role="listbox"
+              aria-label="Solicitudes"
+              aria-activedescendant="sol-item-{{ selectedRequest?.id }}"
+              (keydown)="onNavigateQueue($event)"
+            >
+              @for (group of queueGroups; track group.key) {
+                <li class="sol-group">
+                  <p class="sol-group__label">
+                    {{ group.title }}
+                    <span class="sol-group__label-text">{{ group.items.length }}</span>
+                  </p>
+                  <ul class="sol-group__items">
+                    @for (s of group.items; track s.id) {
+                      <li>
+                        <button
+                          type="button"
+                          class="sol-item"
+                          id="sol-item-{{ s.id }}"
+                          role="option"
+                          [attr.aria-label]="getOptionLabel(s)"
+                          [attr.aria-selected]="selectedRequest?.id === s.id"
+                          [class.sol-item--active]="selectedRequest?.id === s.id"
+                          (click)="onSelect(s)"
+                        >
+                          <span class="sol-item__avatar">
+                            @if (hasPhoto(s)) {
+                              <img
+                                class="sol-item__avatar-image"
+                                [src]="s.fotoPerfilUrl"
+                                [alt]="'Selfie de ' + getName(s)"
+                                (error)="onPhotoError(s.id)"
+                              />
+                            } @else {
+                              <span>{{ getInitialsOf(s) }}</span>
+                            }
+                          </span>
+                          <span class="sol-item__body">
+                            <span class="sol-item__name">{{ getName(s) }}</span>
+                            <span class="sol-item__meta">
+                              <span>{{ getRelativeWait(s) }}</span>
+                              <span class="sol-item__dot" aria-hidden="true"></span>
+                              <span class="sol-mono">{{ s.dni }}</span>
+                            </span>
+                            <span class="sol-item__status">
+                              @if (isUrgent(s)) {
+                                <span class="sol-status sol-status--warn">Urgente</span>
+                              }
+                              <span
+                                class="sol-status sol-status--{{
+                                  getReniecLight(s.verificacionReniecEstado)
+                                }}"
+                                [title]="getReniecLabel(s.verificacionReniecEstado)"
+                              >
+                                {{ getReniecShortLabel(s.verificacionReniecEstado) }}
+                              </span>
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </li>
+              }
+            </ul>
+          </div>
+          <footer class="sol-queue__foot" aria-live="polite">
+            <span>{{ filteredRequests.length }} en esta vista</span>
+            @if (hasQueueFilter) {
+              <button type="button" class="sol-link" (click)="onClearQueueFilters()">
+                Quitar filtros
+              </button>
+            }
+          </footer>
+        }
+      </aside>
+
+      <article class="sol-dossier" id="sol-dossier" tabindex="-1" [attr.aria-busy]="isLoading">
+        @if (isLoading && !selectedRequest) {
+          <div class="civic-loading" role="status" aria-live="polite">
+            <div class="civic-loading__spinner" aria-hidden="true"></div>
+            <p class="sol-empty__text">Cargando solicitudes…</p>
+          </div>
+        } @else if (!selectedRequest) {
+          <div class="sol-empty sol-empty--panel">
+            <svg
+              class="sol-empty__icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
+              />
+            </svg>
+            <p class="sol-empty__title">Elija una solicitud</p>
+            <p class="sol-empty__text">
+              Abra un expediente de la cola para ver la selfie y decidir.
+            </p>
+          </div>
+        } @else {
+          <div class="sol-dossier__scroll">
+            <header class="sol-dossier__head">
+              <button type="button" class="sol-back" (click)="onBackToQueue()">
+                <svg
+                  class="sol-back__icon"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M15.75 19.5 8.25 12l7.5-7.5"
+                  />
+                </svg>
+                Volver a la cola
+              </button>
+            </header>
+
+            <div class="sol-split">
+              <section class="sol-photo-card" aria-label="Foto de verificación">
+                @if (hasPhoto(selectedRequest)) {
+                  <button
+                    type="button"
+                    class="sol-photo"
+                    (click)="onOpenPhoto()"
+                    [attr.aria-label]="'Ampliar selfie de ' + getName(selectedRequest)"
+                  >
+                    <img
+                      class="sol-photo__image"
+                      [src]="selectedRequest.fotoPerfilUrl"
+                      [alt]="'Selfie de ' + getName(selectedRequest)"
+                      (error)="onPhotoError(selectedRequest.id)"
+                    />
+                    <span class="sol-photo__hint">
+                      <svg
+                        class="sol-photo__hint-icon"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15"
+                        />
+                      </svg>
+                      Ampliar
+                    </span>
+                  </button>
+                } @else {
+                  <div
+                    class="sol-photo sol-photo--empty"
+                    role="img"
+                    aria-label="Sin foto de verificación"
+                  >
+                    <span class="sol-photo__fallback">{{ getInitialsOf(selectedRequest) }}</span>
+                    <p class="sol-photo__text">Sin foto de verificación</p>
+                  </div>
+                }
+              </section>
+
+              <div class="sol-dossier__main">
+                <div class="sol-dossier__identity">
+                  <h2 class="sol-dossier__title">{{ getName(selectedRequest) }}</h2>
+                  <p class="sol-dossier__meta">
+                    <span>{{ getRelativeWait(selectedRequest) }}</span>
+                    <span class="sol-item__dot" aria-hidden="true"></span>
+                    <span class="sol-dni"
+                      ><span class="sol-dni__label">DNI</span> {{ selectedRequest.dni }}</span
+                    >
+                    @if (isUrgent(selectedRequest)) {
+                      <span class="sol-status sol-status--warn">Urgente</span>
+                    }
+                  </p>
+                </div>
+
+                <section aria-labelledby="sol-facts-title">
+                  <h3 id="sol-facts-title" class="sol-section-title">Datos del solicitante</h3>
+                  <dl class="sol-facts">
+                    <div class="sol-facts__row sol-facts__row--wide">
+                      <dt class="sol-facts__term">Correo</dt>
+                      <dd
+                        class="sol-facts__value"
+                        [class.sol-facts__value--muted]="!selectedRequest.email"
+                      >
+                        {{ selectedRequest.email || 'No informado' }}
+                      </dd>
+                    </div>
+                    <div class="sol-facts__row">
+                      <dt class="sol-facts__term">Teléfono</dt>
+                      <dd
+                        class="sol-facts__value"
+                        [class.sol-facts__value--muted]="!selectedRequest.telefono"
+                      >
+                        {{ selectedRequest.telefono || 'No informado' }}
+                      </dd>
+                    </div>
+                    <div class="sol-facts__row">
+                      <dt class="sol-facts__term">RENIEC</dt>
+                      <dd class="sol-facts__value">
+                        <span
+                          class="sol-status sol-status--{{
+                            getReniecLight(selectedRequest.verificacionReniecEstado)
+                          }}"
+                          [title]="getReniecLabel(selectedRequest.verificacionReniecEstado)"
+                        >
+                          {{ getReniecShortLabel(selectedRequest.verificacionReniecEstado) }}
+                        </span>
+                      </dd>
+                    </div>
+                    <div class="sol-facts__row">
+                      <dt class="sol-facts__term">Solicitado</dt>
+                      <dd class="sol-facts__value">
+                        {{
+                          getFullDate(
+                            selectedRequest.registroSolicitadoEn || selectedRequest.creadoEn || null
+                          )
+                        }}
+                      </dd>
+                    </div>
+                    @if (filter === 'RECHAZADO') {
+                      <div class="sol-facts__row">
+                        <dt class="sol-facts__term">Revisado</dt>
+                        <dd class="sol-facts__value">
+                          {{ getFullDate(selectedRequest.registroRevisadoEn) }}
+                        </dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+
+                <section class="sol-check" aria-labelledby="sol-check-title">
+                  <h3 id="sol-check-title" class="sol-section-title">Lista de verificación</h3>
+                  <ul class="sol-check__list">
+                    @for (item of checklist; track item.key) {
+                      <li class="sol-check__item sol-check__item--{{ item.status }}">
+                        <span class="sol-check__status sol-check__item-text">{{
+                          checkLabel(item.status)
+                        }}</span>
+                        <span class="sol-check__item-text">
+                          <strong class="sol-check__item-strong">{{ item.title }}</strong>
+                          <span class="sol-check__item-text sol-check__item-text-text">{{
+                            item.detail
+                          }}</span>
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+
+                @if (filter === 'RECHAZADO' && selectedRequest.registroRechazoMotivo) {
+                  <aside class="sol-motivo" aria-label="Motivo de rechazo">
+                    <p class="sol-motivo__label">Motivo comunicado</p>
+                    <p class="sol-motivo__text">{{ selectedRequest.registroRechazoMotivo }}</p>
+                  </aside>
+                }
+              </div>
+            </div>
+          </div>
+
+          @if (filter === 'PENDIENTE_APROBACION') {
+            <footer class="sol-actions">
+              @let pendingCheck = pendingChecks;
+              <p
+                class="sol-verdict"
+                [class.sol-verdict--ok]="pendingCheck === 0"
+                aria-live="polite"
+              >
+                <span class="sol-verdict__mark" aria-hidden="true">{{
+                  pendingCheck === 0 ? '✓' : '!'
+                }}</span>
+                <span class="sol-verdict__copy">
+                  <strong class="sol-verdict__copy-strong">{{
+                    pendingCheck === 0
+                      ? 'Todo en orden'
+                      : pendingCheck === 1
+                        ? '1 criterio por revisar'
+                        : pendingCheck + ' criterios por revisar'
+                  }}</strong>
+                  <span class="sol-verdict__copy-text"
+                    >{{ checklist.length - pendingCheck }} de {{ checklist.length }} criterios
+                    cumplen</span
+                  >
+                </span>
+              </p>
+              <div class="sol-cmdbar" role="group" aria-label="Decisión de la solicitud">
+                <button
+                  type="button"
+                  class="sol-btn sol-btn--danger-outline"
+                  [disabled]="isActing"
+                  [attr.aria-busy]="isActing"
+                  (click)="onOpenRejection()"
+                >
+                  <svg
+                    class="sol-icon"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+                    />
+                  </svg>
+                  Rechazar solicitud
+                </button>
+                <button
+                  type="button"
+                  class="sol-btn sol-btn--solid"
+                  [disabled]="isActing"
+                  [class.sol-btn--caution]="pendingCheck > 0"
+                  [attr.aria-busy]="isActing"
+                  (click)="onConfirmApprove(selectedRequest)"
+                >
+                  <svg
+                    class="sol-icon"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.85"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                    />
+                  </svg>
+                  Aprobar y habilitar
+                </button>
+              </div>
+            </footer>
+          }
+        }
+      </article>
+    </section>
+  </section>
+</div>
+
+@if (isPhotoEnlarged && selectedRequest && hasPhoto(selectedRequest)) {
+  <div
+    class="sol-lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sol-lightbox-title"
+    (click)="onClosePhoto()"
+  >
+    <p id="sol-lightbox-title" class="sr-only">
+      Selfie ampliada. Pulse Escape o Cerrar para volver.
+    </p>
+    <img
+      class="sol-lightbox__image"
+      [src]="selectedRequest.fotoPerfilUrl"
+      [alt]="'Selfie de ' + getName(selectedRequest)"
+      (click)="$event.stopPropagation()"
+    />
+    <button
+      type="button"
+      class="sol-lightbox__close"
+      (click)="onClosePhoto()"
+      aria-label="Cerrar foto"
+    >
+      <svg
+        class="sol-lightbox__close-icon"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+      </svg>
+    </button>
+  </div>
+}
+
+@if (shouldShowRejection && selectedRequest) {
+  <div
+    class="civic-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sol-reject-title"
+    aria-describedby="sol-reject-desc"
+    (click)="onCloseRejection()"
+  >
+    <div class="civic-modal civic-modal--md sol-modal" (click)="$event.stopPropagation()">
+      <header class="sol-modal__header">
+        <div class="sol-modal__copy">
+          <p class="sol-kicker">Acción irreversible</p>
+          <h2 id="sol-reject-title" class="sol-modal__title">Rechazar solicitud</h2>
+          <p id="sol-reject-desc" class="sol-modal__text">
+            {{ getName(selectedRequest) }} (DNI {{ selectedRequest.dni }}) no podrá entrar a la app
+            hasta una nueva solicitud. El motivo se le comunicará.
+          </p>
+        </div>
+        <button type="button" class="sol-icon-btn" (click)="onCloseRejection()" aria-label="Cerrar">
+          <svg
+            class="sol-icon-btn__icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+      <div
+        class="sol-modal__body"
+        [class.sol-modal__body--invalid]="isRejectionTouched && isReasonInvalid"
+      >
+        <label class="sol-reject__label" for="motivo-rechazo">Motivo del rechazo</label>
+        <textarea
+          id="motivo-rechazo"
+          class="civic-input sol-reject__area"
+          rows="5"
+          [(ngModel)]="rejectionReason"
+          required
+          [attr.maxlength]="reasonMax"
+          [attr.aria-invalid]="isRejectionTouched && isReasonInvalid"
+          [attr.aria-describedby]="
+            isRejectionTouched && isReasonInvalid ? 'sol-reject-error' : 'sol-reject-count'
+          "
+          (blur)="onRejectionBlur()"
+          placeholder="Ej. la selfie no muestra el rostro con claridad"
+        ></textarea>
+        <div class="sol-reject__meta">
+          @if (isRejectionTouched && isReasonInvalid) {
+            <p
+              class="sol-reject__error sol-reject__meta-text"
+              id="sol-reject-error"
+              role="alert"
+              aria-live="assertive"
+            >
+              Escriba al menos {{ reasonMin }} caracteres.
+            </p>
+          } @else {
+            <p class="sol-reject__count sol-reject__meta-text" id="sol-reject-count">
+              {{ remainingReasonChars }} caracteres restantes
+            </p>
+          }
+        </div>
+      </div>
+      <footer class="sol-modal__footer">
+        <button
+          type="button"
+          class="sol-btn sol-btn--ghost"
+          [disabled]="isActing"
+          (click)="onCloseRejection()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="sol-btn sol-btn--danger"
+          [disabled]="isActing"
+          [attr.aria-busy]="isActing"
+          (click)="onConfirmRejection(selectedRequest)"
+        >
+          Confirmar rechazo
+        </button>
+      </footer>
+    </div>
+  </div>
+}
+
+@if (confirmationModal) {
+  <div
+    class="civic-modal-backdrop"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="sol-confirm-title"
+    aria-describedby="sol-confirm-desc"
+    (click)="onCloseConfirmation()"
+  >
+    <div
+      class="civic-modal civic-modal--sm sol-modal"
+      id="sol-confirm-modal"
+      tabindex="-1"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="sol-modal__header">
+        <div class="sol-modal__copy">
+          <p class="sol-kicker">
+            {{ confirmationModal.isDanger ? 'Acción irreversible' : 'Confirmar decisión' }}
+          </p>
+          <h2 id="sol-confirm-title" class="sol-modal__title">{{ confirmationModal.title }}</h2>
+          <p id="sol-confirm-desc" class="sol-modal__text">{{ confirmationModal.message }}</p>
+        </div>
+        <button
+          type="button"
+          class="sol-icon-btn"
+          (click)="onCloseConfirmation()"
+          aria-label="Cerrar"
+        >
+          <svg
+            class="sol-icon-btn__icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+      <footer class="sol-modal__footer">
+        <button type="button" class="sol-btn sol-btn--ghost" (click)="onCloseConfirmation()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="sol-btn"
+          [class.sol-btn--solid]="!confirmationModal.isDanger"
+          [class.sol-btn--danger]="confirmationModal.isDanger"
+          [disabled]="isActing"
+          [attr.aria-busy]="isActing"
+          (click)="onConfirmAction()"
+        >
+          {{ confirmationModal.confirmLabel }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

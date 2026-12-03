@@ -1,0 +1,320 @@
+<div class="civic-page mun-page">
+  <h1 class="sr-only">Roles</h1>
+
+  <section class="mun-shell" aria-label="Roles de la plataforma">
+    <header class="mun-bar">
+      <div class="rol-bar__copy">
+        <p class="mun-bar__title">Roles del sistema</p>
+        @if (!isLoading()) {
+          <p class="rol-bar__meta">
+            {{ roles().length }} de {{ rows().length }} creados · un rol debe existir aquí antes de
+            asignarlo a un usuario
+          </p>
+        }
+      </div>
+
+      <div class="mun-bar__actions">
+        <button
+          type="button"
+          class="mun-icon-btn"
+          (click)="onLoad()"
+          [disabled]="isLoading()"
+          [attr.aria-label]="isLoading() ? 'Actualizando' : 'Refrescar'"
+        >
+          <svg
+            class="mun-icon"
+            [class.mun-icon--spinning]="isLoading()"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"
+            />
+          </svg>
+        </button>
+        <input
+          #rolesFile
+          type="file"
+          accept=".csv,.json,.xlsx,.txt"
+          hidden
+          (change)="onImportFile(rolesFile)"
+        />
+        <button
+          type="button"
+          class="mun-btn mun-btn--ghost"
+          (click)="onPickRolesFile(rolesFile)"
+          [disabled]="isSaving() || isLoading()"
+          title="Importar uno o varios roles desde CSV, JSON o Excel (.xlsx)"
+        >
+          {{ isSaving() ? 'Procesando…' : 'Importar' }}
+        </button>
+        <button
+          type="button"
+          class="mun-btn mun-btn--solid"
+          (click)="onOpenCreate()"
+          [disabled]="isSaving() || isLoading() || !available().length"
+          [title]="
+            available().length
+              ? 'Agregar un rol del sistema'
+              : 'Todos los roles del sistema ya están creados'
+          "
+        >
+          <svg
+            class="mun-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Nuevo rol
+        </button>
+      </div>
+    </header>
+
+    <div class="mun-body">
+      @if (importResult(); as res) {
+        <section class="rol-import" aria-label="Resultado de la importación">
+          <div class="rol-import__head">
+            <p class="rol-import__title">Resultado de la importación</p>
+            <button type="button" class="mun-link" (click)="onDismissImportResult()">Cerrar</button>
+          </div>
+          <ul class="rol-import__list">
+            @for (r of res; track $index) {
+              <li class="rol-import__list-item">
+                <span class="mun-mono">{{ r.roleName || '—' }}</span>
+                <span class="mun-status" [class.mun-status--off]="r.result !== 'CREADO'">{{
+                  r.result === 'CREADO' ? 'Creado' : 'Omitido'
+                }}</span>
+                <span class="rol-import__detail">{{ r.detail ?? '' }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (isLoading() && !roles().length) {
+        <ul class="rol-list" aria-hidden="true">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <li class="rol-row rol-row--skel">
+              <span class="mun-seal"></span><span class="mun-skel__line"></span>
+            </li>
+          }
+        </ul>
+      } @else if (!rows().length) {
+        <div class="mun-empty">
+          <span class="mun-seal mun-seal--lg mun-seal--ghost" aria-hidden="true">+</span>
+          <p class="mun-empty__title">Sin roles</p>
+          <p class="mun-empty__text">
+            Agrega los roles con «Nuevo rol» o cárgalos desde un archivo con «Importar».
+          </p>
+        </div>
+      } @else {
+        <ul class="rol-list" aria-label="Catálogo de roles">
+          @for (f of rows(); track f.code) {
+            @let i = info(f.code);
+            @let off = f.role?.status === 'INACTIVO';
+            <li class="rol-row" [class.rol-row--pending]="!f.role" [class.rol-row--off]="off">
+              <span class="mun-seal" [class.mun-seal--ghost]="!f.role" aria-hidden="true">{{
+                i.sigla
+              }}</span>
+              <div class="rol-row__name">
+                <strong class="rol-row__name-strong">{{ i.name }}</strong>
+                <span class="mun-mono">{{ f.code }}</span>
+              </div>
+              <p class="rol-row__desc">
+                {{ f.role ? description(f.role) : i.descripcion }}
+                <span class="rol-row__scope">Alcance: {{ i.scope }}</span>
+              </p>
+              @if (f.role; as role) {
+                <div class="rol-row__state">
+                  <span class="mun-status" [class.mun-status--off]="off">{{
+                    off ? 'Inactivo' : 'Activo'
+                  }}</span>
+                  @if (role.createdAt) {
+                    <span class="rol-row__date"
+                      >Desde {{ role.createdAt | date: 'dd/MM/yyyy' }}</span
+                    >
+                  }
+                </div>
+                <div class="rol-row__actions">
+                  <button
+                    type="button"
+                    class="mun-link"
+                    (click)="onOpenEdit(role)"
+                    [disabled]="isSaving()"
+                    [attr.aria-label]="'Editar ' + i.name"
+                  >
+                    Editar
+                  </button>
+                  @if (role.roleName !== 'SUPER_ADMIN') {
+                    <button
+                      type="button"
+                      class="mun-link mun-link--danger"
+                      (click)="onRemove(role)"
+                      [disabled]="isSaving()"
+                      [attr.aria-label]="'Eliminar ' + i.name"
+                    >
+                      Eliminar
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="rol-row__state"><span class="rol-row__pending">Sin crear</span></div>
+                <div class="rol-row__actions">
+                  <button
+                    type="button"
+                    class="mun-btn mun-btn--ghost mun-btn--sm"
+                    (click)="onOpenCreate(f.code)"
+                    [disabled]="isSaving()"
+                    [attr.aria-label]="'Crear ' + i.name"
+                  >
+                    Crear
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  </section>
+</div>
+
+@if (modal(); as m) {
+  <div
+    class="civic-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-rol-title"
+    appDialog
+    (dialogClose)="onCloseRoleModal()"
+  >
+    <div class="civic-modal civic-modal--md mun-modal">
+      <header class="mun-modal__header">
+        <div class="rol-modal__head">
+          <span class="mun-seal mun-seal--lg" aria-hidden="true">{{
+            info(form.roleName).sigla
+          }}</span>
+          <div>
+            <p class="mun-kicker">{{ m.id ? 'Editar rol' : 'Nuevo rol' }}</p>
+            <h2 id="modal-rol-title" class="mun-modal__title">{{ info(form.roleName).name }}</h2>
+            <p class="rol-modal__code">
+              <span class="mun-mono">{{ form.roleName }}</span> · {{ info(form.roleName).scope }}
+            </p>
+          </div>
+        </div>
+        <button type="button" class="mun-icon-btn" (click)="onCloseRoleModal()" aria-label="Cerrar">
+          <svg
+            class="mun-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="mun-modal__body rol-modal__body">
+        @if (!m.id) {
+          <div class="mun-field" role="radiogroup" aria-labelledby="rol-nombre-lbl">
+            <span id="rol-nombre-lbl" class="mun-field__label"
+              >Rol <span class="mun-req" aria-hidden="true">*</span></span
+            >
+            <div class="mun-choice">
+              @for (r of available(); track r) {
+                <label
+                  class="mun-choice__opt mun-field__label"
+                  [class.mun-choice__opt--on]="form.roleName === r"
+                >
+                  <input
+                    type="radio"
+                    name="rol-nombre"
+                    class="sr-only"
+                    [value]="r"
+                    [ngModel]="form.roleName"
+                    (ngModelChange)="onChangeName($event)"
+                  />
+                  <strong class="mun-choice__opt-strong">{{ info(r).name }}</strong>
+                  <span class="mun-choice__opt-text">{{ info(r).scope }}</span>
+                </label>
+              }
+            </div>
+            <p class="mun-field__hint">
+              Solo roles que el sistema reconoce; sus permisos están definidos en la plataforma.
+            </p>
+          </div>
+        } @else {
+          @let bloqueado = form.roleName === 'SUPER_ADMIN';
+          <div class="mun-field" role="radiogroup" aria-labelledby="rol-estado-lbl">
+            <span id="rol-estado-lbl" class="mun-field__label">Estado</span>
+            <div class="mun-choice">
+              @for (e of statuses; track e.value) {
+                <label
+                  class="mun-choice__opt mun-field__label"
+                  [class.mun-choice__opt--on]="form.status === e.value"
+                  [class.mun-choice__opt--disabled]="bloqueado"
+                >
+                  <input
+                    type="radio"
+                    name="rol-estado"
+                    class="sr-only"
+                    [value]="e.value"
+                    [(ngModel)]="form.status"
+                    [disabled]="bloqueado"
+                  />
+                  <strong class="mun-choice__opt-strong">{{ e.name }}</strong>
+                  <span class="mun-choice__opt-text">{{ e.efecto }}</span>
+                </label>
+              }
+            </div>
+            @if (bloqueado) {
+              <p class="mun-field__hint">El super administrador siempre está activo.</p>
+            }
+          </div>
+        }
+        <div class="mun-field">
+          <label class="mun-field__label" for="rol-desc"
+            >Descripción <span class="mun-count">{{ form.description.length }}/160</span></label
+          >
+          <textarea
+            id="rol-desc"
+            class="mun-input rol-modal__desc"
+            rows="3"
+            maxlength="160"
+            [(ngModel)]="form.description"
+          ></textarea>
+        </div>
+      </div>
+
+      <footer class="mun-modal__footer">
+        <button
+          type="button"
+          class="mun-link mun-modal__cancel"
+          (click)="onCloseRoleModal()"
+          [disabled]="isSaving()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="mun-btn mun-btn--solid"
+          (click)="onSave()"
+          [disabled]="isSaving() || !form.roleName"
+        >
+          {{ isSaving() ? 'Guardando…' : m.id ? 'Guardar cambios' : 'Crear rol' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

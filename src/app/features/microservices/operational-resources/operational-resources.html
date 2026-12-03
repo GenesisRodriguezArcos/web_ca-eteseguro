@@ -1,0 +1,1609 @@
+<div class="min-h-full bg-slate-50" (click)="onCloseMenuStatus()">
+  <!-- TOAST -->
+  @if (toast) {
+    <div
+      class="fixed inset-0 z-[200] flex items-center justify-center px-4"
+      style="background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px)"
+      (click)="onCloseToast()"
+    >
+      <div
+        class="relative w-full max-w-sm rounded-2xl shadow-2xl p-7 text-center"
+        (click)="$event.stopPropagation()"
+        [ngClass]="{
+          'bg-emerald-600': toast.type === 'success',
+          'bg-red-600': toast.type === 'error',
+          'bg-indigo-600': toast.type === 'info'
+        }"
+      >
+        <div
+          class="mx-auto mb-4 w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-3xl"
+        >
+          @if (toast.type === 'success') {
+            <span>✅</span>
+          }
+          @if (toast.type === 'error') {
+            <span>❌</span>
+          }
+          @if (toast.type === 'info') {
+            <span>ℹ️</span>
+          }
+        </div>
+        <p class="text-lg font-black text-white mb-1">
+          @if (toast.type === 'success') {
+            <span>¡Operación exitosa!</span>
+          }
+          @if (toast.type === 'error') {
+            <span>Ocurrió un error</span>
+          }
+          @if (toast.type === 'info') {
+            <span>Aviso</span>
+          }
+        </p>
+        <p class="text-sm text-white/90 font-medium leading-relaxed">{{ toast.message }}</p>
+        <button
+          type="button"
+          (click)="onCloseToast()"
+          class="mt-5 px-7 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-black uppercase tracking-widest transition-all border border-white/30"
+        >
+          Entendido
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- HEADER -->
+  <section class="bg-white border-b border-slate-200 px-8 py-6 mb-6">
+    <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+      <!-- Título con ícono y descripción -->
+      <div class="flex items-start gap-4">
+        <div
+          class="w-12 h-12 rounded-xl bg-orange-600 flex items-center justify-center flex-shrink-0"
+        >
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z"
+            />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1"
+            />
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs text-slate-600 font-semibold uppercase tracking-wide mb-1">
+            Gestión operativa del sistema
+          </p>
+          <h1 class="text-3xl font-bold text-slate-900 tracking-tight mb-1">Recursos Operativos</h1>
+          <p class="text-sm text-slate-600">
+            Administración y registro de unidades operativas del sistema
+          </p>
+        </div>
+      </div>
+
+      <!-- Métricas en cards -->
+      <div class="flex items-center gap-3">
+        <div class="text-center px-6 py-3 rounded-xl bg-blue-50 border border-blue-200">
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <svg
+              class="w-4 h-4 text-blue-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 6h16M4 10h16M4 14h16M4 18h16"
+              />
+            </svg>
+            <p class="text-xs text-blue-600 font-bold uppercase tracking-wide">Total</p>
+          </div>
+          <p class="text-2xl font-bold text-blue-700">{{ resources.length }}</p>
+        </div>
+
+        <div class="text-center px-6 py-3 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <svg class="w-4 h-4 text-emerald-600" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fill-rule="evenodd"
+                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <p class="text-xs text-emerald-700 font-bold uppercase tracking-wide">Activos</p>
+          </div>
+          <p class="text-2xl font-bold text-emerald-700">{{ countByStatus('DISPONIBLE') }}</p>
+        </div>
+
+        <div class="text-center px-6 py-3 rounded-xl bg-slate-100 border border-slate-200">
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <svg class="w-4 h-4 text-slate-600" fill="currentColor" viewBox="0 0 20 20">
+              <path
+                fill-rule="evenodd"
+                d="M13.477 14.89A6 6 0 015.11 6.524l8.367 8.368zm1.414-1.414L6.524 5.11a6 6 0 018.367 8.367zM18 10a8 8 0 11-16 0 8 8 0 0116 0z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            <p class="text-xs text-slate-600 font-bold uppercase tracking-wide">Inactivos</p>
+          </div>
+          <p class="text-2xl font-bold text-slate-700">
+            {{
+              countByStatus('EN_MANTENIMIENTO') +
+                countByStatus('FUERA_SERVICIO') +
+                countByStatus('DADO_DE_BAJA')
+            }}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BÚSQUEDA Y FILTROS -->
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm mx-8 mb-6">
+    <div class="p-6">
+      <!-- Barra de búsqueda -->
+      <div class="relative mb-6">
+        <div
+          class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-600"
+        >
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+            />
+          </svg>
+        </div>
+        <input
+          type="text"
+          [(ngModel)]="search"
+          (ngModelChange)="onApplyFilters()"
+          placeholder="Buscar por placa, recurso, entidad, zona, encargado..."
+          class="w-full h-12 pl-12 pr-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 placeholder:text-slate-600 focus:ring-2 focus:ring-orange-400 focus:border-orange-400 focus:bg-white transition text-sm"
+        />
+      </div>
+
+      <!-- Sección de filtros y acciones -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Filtros -->
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-3">
+            <svg
+              class="w-4 h-4 text-slate-600"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"
+              />
+            </svg>
+            <p class="text-sm font-bold text-slate-700">Estado</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              (click)="onSelectFilter('TODOS')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200"
+              [ngClass]="
+                activeFilter === 'TODOS'
+                  ? 'bg-orange-700 text-white shadow-md'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              "
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 6h16M4 10h16M4 14h16M4 18h16"
+                />
+              </svg>
+              Todos
+              <span
+                class="px-2 py-0.5 rounded-md text-xs font-bold"
+                [ngClass]="activeFilter === 'TODOS' ? 'bg-white/20' : 'bg-slate-200'"
+              >
+                {{ resources.length }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              (click)="onSelectFilter('DISPONIBLE')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200"
+              [ngClass]="
+                activeFilter === 'DISPONIBLE'
+                  ? 'bg-emerald-700 text-white shadow-md'
+                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+              "
+            >
+              <span class="w-2 h-2 rounded-full bg-current"></span>
+              Disponible
+              <span
+                class="px-2 py-0.5 rounded-md text-xs font-bold"
+                [ngClass]="activeFilter === 'DISPONIBLE' ? 'bg-white/20' : 'bg-emerald-200'"
+              >
+                {{ countByStatus('DISPONIBLE') }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              (click)="onSelectFilter('OCUPADO')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200"
+              [ngClass]="
+                activeFilter === 'OCUPADO'
+                  ? 'bg-amber-700 text-white shadow-md'
+                  : 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200'
+              "
+            >
+              <span class="w-2 h-2 rounded-full bg-current"></span>
+              Ocupado
+              <span
+                class="px-2 py-0.5 rounded-md text-xs font-bold"
+                [ngClass]="activeFilter === 'OCUPADO' ? 'bg-white/20' : 'bg-amber-200'"
+              >
+                {{ countByStatus('OCUPADO') }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              (click)="onSelectFilter('EN_MANTENIMIENTO')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200"
+              [ngClass]="
+                activeFilter === 'EN_MANTENIMIENTO'
+                  ? 'bg-rose-600 text-white shadow-md'
+                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+              "
+            >
+              <span class="w-2 h-2 rounded-full bg-current"></span>
+              Mantenimiento
+              <span
+                class="px-2 py-0.5 rounded-md text-xs font-bold"
+                [ngClass]="activeFilter === 'EN_MANTENIMIENTO' ? 'bg-white/20' : 'bg-rose-200'"
+              >
+                {{ countByStatus('EN_MANTENIMIENTO') }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              (click)="onSelectFilter('FUERA_SERVICIO')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200"
+              [ngClass]="
+                activeFilter === 'FUERA_SERVICIO'
+                  ? 'bg-slate-700 text-white shadow-md'
+                  : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border border-slate-200'
+              "
+            >
+              <span class="w-2 h-2 rounded-full bg-current"></span>
+              Fuera de servicio
+              <span
+                class="px-2 py-0.5 rounded-md text-xs font-bold"
+                [ngClass]="activeFilter === 'FUERA_SERVICIO' ? 'bg-white/20' : 'bg-slate-200'"
+              >
+                {{ countByStatus('FUERA_SERVICIO') }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              (click)="onSelectFilter('DADO_DE_BAJA')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200"
+              [ngClass]="
+                activeFilter === 'DADO_DE_BAJA'
+                  ? 'bg-slate-600 text-white shadow-md'
+                  : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
+              "
+            >
+              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path
+                  fill-rule="evenodd"
+                  d="M13.477 14.89A6 6 0 015.11 6.524l8.367 8.368zm1.414-1.414L6.524 5.11a6 6 0 018.367 8.367zM18 10a8 8 0 11-16 0 8 8 0 0116 0z"
+                  clip-rule="evenodd"
+                />
+              </svg>
+              Dado de baja
+              <span
+                class="px-2 py-0.5 rounded-md text-xs font-bold"
+                [ngClass]="activeFilter === 'DADO_DE_BAJA' ? 'bg-white/20' : 'bg-slate-200'"
+              >
+                {{ countByStatus('DADO_DE_BAJA') }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botones de acción -->
+        <div class="flex items-center gap-2 lg:border-l lg:border-slate-200 lg:pl-6">
+          @if (canExport) {
+            <div class="flex items-center gap-2 mb-3 lg:mb-0">
+              <svg
+                class="w-4 h-4 text-slate-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                />
+              </svg>
+              <p class="text-sm font-bold text-slate-700">Exportar</p>
+            </div>
+          }
+
+          @if (canExport) {
+            <button
+              type="button"
+              (click)="onDownloadPdf()"
+              [disabled]="isGeneratingReport || filteredResources.length === 0"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-red-700 border-2 border-red-200 font-semibold text-sm hover:bg-red-50 hover:border-red-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              @if (isGeneratingReport) {
+                <svg
+                  class="w-4 h-4 animate-spin"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+              }
+              @if (!isGeneratingReport) {
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                  />
+                </svg>
+              }
+              {{ isGeneratingReport ? 'Generando…' : 'PDF' }}
+            </button>
+          }
+
+          @if (canExport) {
+            <button
+              type="button"
+              (click)="onDownloadExcel()"
+              [disabled]="isGeneratingReport || filteredResources.length === 0"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-emerald-700 border-2 border-emerald-200 font-semibold text-sm hover:bg-emerald-50 hover:border-emerald-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              @if (isGeneratingReport) {
+                <svg
+                  class="w-4 h-4 animate-spin"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                  />
+                </svg>
+              }
+              @if (!isGeneratingReport) {
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+              }
+              {{ isGeneratingReport ? 'Generando…' : 'Excel' }}
+            </button>
+          }
+
+          @if (canCreate) {
+            <button
+              type="button"
+              (click)="onOpenCreate()"
+              class="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-orange-700 text-white font-bold text-sm shadow-lg shadow-orange-600/30 hover:bg-orange-800 transition-all ml-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+              Nuevo recurso
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABLA -->
+  <section class="civic-table-wrap">
+    @if (isLoading) {
+      <div class="civic-loading">
+        <div class="civic-loading__spinner" aria-hidden="true"></div>
+        <p class="text-sm font-medium text-civic-text-muted">Sincronizando recursos operativos…</p>
+      </div>
+    }
+
+    @if (!isLoading) {
+      <div class="overflow-x-auto">
+        <table class="min-w-[68.75rem] civic-table-wrap__table">
+          <thead class="civic-table-wrap__head">
+            <tr>
+              <th class="civic-table-wrap__head-cell">Identificador</th>
+              <th class="civic-table-wrap__head-cell">Encargado</th>
+              <th class="civic-table-wrap__head-cell">Recurso</th>
+              <th class="civic-table-wrap__head-cell">Entidad</th>
+              <th class="civic-table-wrap__head-cell">Zona operativa</th>
+              <th class="civic-table-wrap__head-cell">Subestado</th>
+              <th class="civic-table-wrap__head-cell">Estado</th>
+              <th class="text-center civic-table-wrap__head-cell">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="civic-table-wrap__body">
+            @for (
+              resourceItem of filteredResources;
+              track trackByResourceId($index, resourceItem)
+            ) {
+              <tr
+                class="hover:bg-civic-primary-soft/40 transition-colors group civic-table-wrap__body-row"
+              >
+                <!-- Identificador -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  <div
+                    class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-civic-surface-muted text-civic-text-secondary font-medium font-mono text-xs border border-civic-border group-hover:border-civic-primary-muted group-hover:text-civic-primary group-hover:bg-civic-primary-soft transition-colors"
+                  >
+                    {{ resourceItem.identificador || resourceItem.internalCode }}
+                  </div>
+                </td>
+                <!-- Encargado -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  <div class="flex items-center gap-2">
+                    <div
+                      class="w-7 h-7 rounded-full bg-civic-primary-soft border border-civic-primary-soft flex items-center justify-center text-xs text-civic-primary font-black"
+                    >
+                      {{
+                        resolveManager(resourceItem)
+                          ? resolveManager(resourceItem).charAt(0).toUpperCase()
+                          : '?'
+                      }}
+                    </div>
+                    <div>
+                      <p class="font-bold text-slate-800 leading-tight text-sm">
+                        {{ resolveManager(resourceItem) || 'Sin asignar' }}
+                      </p>
+                      <p class="text-[11px] text-slate-600">Responsable</p>
+                    </div>
+                  </div>
+                </td>
+                <!-- Recurso/Catálogo -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  <div class="flex items-center gap-2.5">
+                    <div
+                      class="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-base shrink-0 shadow-2xs"
+                    >
+                      {{
+                        getEmojiCatalog(
+                          getCatalogById(resolveCatalogId(resourceItem), resourceItem),
+                          resourceItem
+                        )
+                      }}
+                    </div>
+                    <div>
+                      <p class="font-bold text-slate-800 text-sm">
+                        {{ getCatalogVisualLabel(resolveCatalogId(resourceItem), resourceItem) }}
+                      </p>
+                      <p class="text-[11px] text-slate-600 mt-0.5">
+                        {{
+                          formatText(
+                            getCatalogResourceType(resolveCatalogId(resourceItem), resourceItem)
+                          )
+                        }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <!-- Entidad -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  <p class="font-bold text-slate-800 leading-tight text-sm">
+                    {{ getEntityBusinessName(resolveEntityId(resourceItem)) }}
+                  </p>
+                  <p class="text-xs text-slate-600 mt-0.5">
+                    {{ formatText(getEntityType(resolveEntityId(resourceItem))) }}
+                  </p>
+                </td>
+                <!-- Zona operativa -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  @if (resolveZone(resourceItem); as zoneItem) {
+                    <p class="font-bold text-slate-800 text-sm">{{ zoneItem.zone }}</p>
+                    <p class="text-[11px] text-slate-600 mt-0.5">
+                      {{ zoneItem.code ? zoneItem.code + ' · ' : '' }}{{ zoneItem.district || '' }}
+                    </p>
+                  } @else {
+                    <span class="text-xs text-slate-600 italic">Sin zona</span>
+                  }
+                </td>
+                <!-- Subestado -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  <span
+                    class="inline-flex px-2.5 py-1 rounded-full text-xs font-bold border"
+                    [ngClass]="getSubstatusClassName(resolveSubstatus(resourceItem))"
+                  >
+                    {{ formatText(resolveSubstatus(resourceItem)) }}
+                  </span>
+                </td>
+                <!-- Estado -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border"
+                    [ngClass]="getStatusClassName(resolveStatus(resourceItem))"
+                  >
+                    {{ formatText(resolveStatus(resourceItem)) }}
+                  </span>
+                </td>
+                <!-- Acciones -->
+                <td class="px-6 py-4 civic-table-wrap__cell">
+                  <div class="flex items-center justify-center gap-1">
+                    <!-- Ver -->
+                    <button
+                      aria-label="Ver detalle"
+                      type="button"
+                      (click)="onOpenView(resourceItem)"
+                      class="p-2 rounded-lg text-slate-600 hover:text-civic-primary hover:bg-civic-primary-soft transition-all"
+                      title="Ver detalle"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                        />
+                      </svg>
+                    </button>
+                    <!-- Editar -->
+                    @if (canEdit(resourceItem) && resolveStatus(resourceItem) !== 'DADO_DE_BAJA') {
+                      <button
+                        aria-label="Editar recurso"
+                        type="button"
+                        (click)="onOpenDirectEdit(resourceItem)"
+                        class="p-2 rounded-lg text-slate-600 hover:text-civic-primary hover:bg-civic-primary-soft transition-all"
+                        title="Editar recurso"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                          />
+                        </svg>
+                      </button>
+                    }
+                    <!-- Dado de baja badge -->
+                    @if (resolveStatus(resourceItem) === 'DADO_DE_BAJA') {
+                      <span
+                        class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-black uppercase tracking-wide"
+                      >
+                        Retirado
+                      </span>
+                    }
+                    <!-- Si tiene orden activa en Flota: inmovilizado -->
+                    @if (hasActiveOrder(resourceItem.id)) {
+                      <div class="relative">
+                        <span
+                          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold cursor-help shadow-2xs"
+                          [title]="
+                            'Inmovilizado por Orden de Mantenimiento ' +
+                            getActiveOrderCode(resourceItem.id) +
+                            '. Debe cancelarse o liberarse desde Flota.'
+                          "
+                        >
+                          <span>🔒</span>
+                          <span class="hidden xl:inline text-[10px] font-mono font-bold">{{
+                            getActiveOrderCode(resourceItem.id)
+                          }}</span>
+                        </span>
+                      </div>
+                    }
+                    <!-- Cambiar estado rápido (solo si NO tiene orden activa y no está dado de baja) -->
+                    @if (
+                      canEdit(resourceItem) &&
+                      resolveStatus(resourceItem) !== 'DADO_DE_BAJA' &&
+                      !hasActiveOrder(resourceItem.id)
+                    ) {
+                      <div class="relative">
+                        <button
+                          aria-label="Cambiar estado"
+                          type="button"
+                          (click)="onToggleMenuStatus(resourceItem.id!, $event)"
+                          [disabled]="changingStatusId === resourceItem.id"
+                          class="p-2 rounded-lg text-slate-600 hover:text-emerald-500 hover:bg-emerald-50 transition-all disabled:opacity-40"
+                          title="Cambiar estado"
+                        >
+                          <svg
+                            class="w-4 h-4"
+                            [ngClass]="{ 'animate-spin': changingStatusId === resourceItem.id }"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                            />
+                          </svg>
+                        </button>
+                        @if (openStatusMenuId === resourceItem.id) {
+                          <div
+                            class="absolute right-0 top-full mt-1 z-30 w-52 bg-white rounded-xl shadow-xl border border-slate-100 py-1 overflow-hidden"
+                          >
+                            <p
+                              class="px-3 py-1.5 text-[10px] font-bold text-slate-600 uppercase tracking-wider border-b border-slate-100"
+                            >
+                              Cambiar estado
+                            </p>
+                            @for (op of statusOptions; track op) {
+                              <button
+                                type="button"
+                                (click)="onChangeQuickStatus(resourceItem, op.value)"
+                                class="w-full text-left px-3 py-2 text-xs font-semibold transition-colors flex items-center gap-2"
+                                [ngClass]="[
+                                  op.clase,
+                                  resolveStatus(resourceItem) === op.value
+                                    ? 'opacity-40 cursor-default'
+                                    : ''
+                                ]"
+                              >
+                                {{ op.label }}
+                                @if (resolveStatus(resourceItem) === op.value) {
+                                  <span class="ml-auto text-[10px] font-bold opacity-60"
+                                    >actual</span
+                                  >
+                                }
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (filteredResources.length === 0) {
+              <tr class="civic-table-wrap__body-row">
+                <td colspan="8" class="px-6 py-16 text-center civic-table-wrap__cell">
+                  <p class="text-slate-600 font-medium text-lg">
+                    No se encontraron recursos operativos
+                  </p>
+                  <p class="text-slate-600 text-sm mt-1">
+                    Intenta con otros términos de búsqueda o filtros.
+                  </p>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- MODAL -->
+  @if (isModalOpen) {
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/25 backdrop-blur-sm px-4 py-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="resource-modal-title"
+      appDialog
+      [shouldCloseOnBackdrop]="false"
+      (dialogClose)="onCloseModal()"
+    >
+      <div
+        class="w-full max-w-3xl max-h-full overflow-hidden flex flex-col bg-white rounded-3xl shadow-2xl border border-slate-100"
+      >
+        <!-- Cabecera modal -->
+        <div class="bg-white border-b border-slate-100 px-8 py-5 flex items-center justify-between">
+          <div class="flex items-center gap-4">
+            <div
+              class="w-10 h-10 rounded-full bg-civic-accent-soft text-civic-accent-dark flex items-center justify-center"
+            >
+              @if (modalMode === 'create') {
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+              }
+              @if (modalMode === 'edit') {
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
+                </svg>
+              }
+              @if (modalMode === 'view') {
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              }
+            </div>
+            <div>
+              <h2
+                id="resource-modal-title"
+                class="text-xl font-black text-slate-800 tracking-tight"
+              >
+                @if (modalMode === 'create') {
+                  <span>Nuevo Recurso</span>
+                }
+                @if (modalMode === 'view') {
+                  <span>Detalle del Recurso</span>
+                }
+                @if (modalMode === 'edit') {
+                  <span>Editar Recurso</span>
+                }
+              </h2>
+              <p class="text-xs text-slate-600 font-medium mt-0.5">Recurso operativo del sistema</p>
+            </div>
+          </div>
+          <button
+            aria-label="Cerrar"
+            type="button"
+            (click)="onCloseModal()"
+            class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-700 transition-colors"
+          >
+            ✕
+          </button>
+        </div>
+        <!-- Cuerpo modal -->
+        <div class="overflow-y-auto p-8 civic-scroll--custom">
+          <!-- ===== FORM CREAR / EDITAR ===== -->
+          @if (modalMode === 'create' || modalMode === 'edit') {
+            <form class="space-y-6" (ngSubmit)="onSaveResource()">
+              <!-- Datos del recurso -->
+              <section class="rounded-xl border border-civic-border bg-civic-surface-soft p-5">
+                <h3 class="text-base font-black text-slate-800 mb-4 flex items-center gap-2">
+                  <span class="w-1.5 h-5 rounded-full bg-civic-primary inline-block"></span>
+                  Datos del recurso
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <!-- Datos del Recurso (Campos editables - misma tabla) -->
+                  <div
+                    class="md:col-span-2 space-y-3 p-4 rounded-xl border border-slate-200 bg-slate-50/50"
+                  >
+                    <div class="flex items-center gap-2 mb-2">
+                      <span aria-hidden="true" class="material-symbols-outlined text-slate-600"
+                        >category</span
+                      >
+                      <label class="block text-sm font-bold text-slate-700">
+                        Datos del Recurso
+                        <span class="text-xs font-normal text-slate-600">(Campos de catálogo)</span>
+                      </label>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <!-- Clave (key) -->
+                      <div class="space-y-1.5">
+                        <label for="resource-key" class="block text-xs font-bold text-slate-700">
+                          Clave <span class="text-red-700">*</span>
+                          <span class="text-[10px] font-normal text-slate-600">(ej: PAT-001)</span>
+                        </label>
+                        <input
+                          id="resource-key"
+                          type="text"
+                          [(ngModel)]="resourceForm.key"
+                          (ngModelChange)="onValidateResourceField('key')"
+                          (blur)="onValidateResourceField('key')"
+                          name="key"
+                          maxlength="50"
+                          placeholder="PAT-001"
+                          class="w-full px-3 py-2 rounded-lg border text-sm font-mono focus:ring-2 transition-all"
+                          [ngClass]="
+                            hasResourceError('key')
+                              ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                              : 'border-slate-200 focus:ring-civic-primary focus:border-civic-primary bg-white'
+                          "
+                          [attr.aria-invalid]="hasResourceError('key')"
+                          [attr.aria-describedby]="
+                            hasResourceError('key') ? 'recurso-key-error' : null
+                          "
+                          [readonly]="modalMode !== 'create' && modalMode !== 'edit'"
+                        />
+                        @if (hasResourceError('key')) {
+                          <p
+                            id="recurso-key-error"
+                            role="alert"
+                            aria-live="assertive"
+                            class="text-xs text-red-700 font-semibold"
+                          >
+                            {{ resourceErrors['key'] }}
+                          </p>
+                        }
+                      </div>
+                      <!-- Nombre (name) -->
+                      <div class="space-y-1.5">
+                        <label for="resource-name" class="block text-xs font-bold text-slate-700">
+                          Nombre <span class="text-red-700">*</span>
+                          <span class="text-[10px] font-normal text-slate-600"
+                            >(ej: Patrulla Alpha)</span
+                          >
+                        </label>
+                        <input
+                          id="resource-name"
+                          type="text"
+                          [(ngModel)]="resourceForm.name"
+                          (ngModelChange)="onValidateResourceField('name')"
+                          (blur)="onValidateResourceField('name')"
+                          name="name"
+                          maxlength="100"
+                          placeholder="Patrulla Alpha"
+                          class="w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 transition-all"
+                          [ngClass]="
+                            hasResourceError('name')
+                              ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                              : 'border-slate-200 focus:ring-civic-primary focus:border-civic-primary bg-white'
+                          "
+                          [attr.aria-invalid]="hasResourceError('name')"
+                          [attr.aria-describedby]="
+                            hasResourceError('name') ? 'recurso-name-error' : null
+                          "
+                          [readonly]="modalMode !== 'create' && modalMode !== 'edit'"
+                        />
+                        @if (hasResourceError('name')) {
+                          <p
+                            id="recurso-name-error"
+                            role="alert"
+                            aria-live="assertive"
+                            class="text-xs text-red-700 font-semibold"
+                          >
+                            {{ resourceErrors['name'] }}
+                          </p>
+                        }
+                      </div>
+                      <!-- Tipo (type) -->
+                      <div class="space-y-1.5">
+                        <label for="resource-type" class="block text-xs font-bold text-slate-700">
+                          Tipo <span class="text-red-700">*</span>
+                        </label>
+                        <select
+                          id="resource-type"
+                          [(ngModel)]="resourceForm.type"
+                          (ngModelChange)="onValidateResourceField('type')"
+                          name="type"
+                          class="w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 transition-all"
+                          [ngClass]="
+                            hasResourceError('type')
+                              ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                              : 'border-slate-200 focus:ring-civic-primary focus:border-civic-primary bg-white'
+                          "
+                          [attr.aria-invalid]="hasResourceError('type')"
+                          [attr.aria-describedby]="
+                            hasResourceError('type') ? 'recurso-type-error' : null
+                          "
+                          [disabled]="modalMode !== 'create' && modalMode !== 'edit'"
+                        >
+                          <option value="UNIDAD_MOVIL">🚗 Unidad Móvil</option>
+                          <option value="UNIDAD_PERSONAL">👤 Unidad Personal</option>
+                          <option value="UNIDAD_FIJA">🏢 Unidad Fija</option>
+                        </select>
+                        @if (hasResourceError('type')) {
+                          <p
+                            id="recurso-type-error"
+                            role="alert"
+                            aria-live="assertive"
+                            class="text-xs text-red-700 font-semibold"
+                          >
+                            {{ resourceErrors['type'] }}
+                          </p>
+                        }
+                      </div>
+                      <!-- Categoría (category) -->
+                      <div class="space-y-1.5">
+                        <label
+                          for="resource-category"
+                          class="block text-xs font-bold text-slate-700"
+                        >
+                          Categoría <span class="text-red-700">*</span>
+                        </label>
+                        <select
+                          id="resource-category"
+                          [(ngModel)]="resourceForm.category"
+                          (ngModelChange)="onValidateResourceField('category')"
+                          name="category"
+                          class="w-full px-3 py-2 rounded-lg border text-sm focus:ring-2 transition-all"
+                          [ngClass]="
+                            hasResourceError('category')
+                              ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                              : 'border-slate-200 focus:ring-civic-primary focus:border-civic-primary bg-white'
+                          "
+                          [attr.aria-invalid]="hasResourceError('category')"
+                          [attr.aria-describedby]="
+                            hasResourceError('category') ? 'recurso-category-error' : null
+                          "
+                          [disabled]="modalMode !== 'create' && modalMode !== 'edit'"
+                        >
+                          <option value="SEGURIDAD">🛡️ Seguridad</option>
+                          <option value="SALUD">🏥 Salud</option>
+                          <option value="RESCATE">🔥 Rescate</option>
+                        </select>
+                        @if (hasResourceError('category')) {
+                          <p
+                            id="recurso-category-error"
+                            role="alert"
+                            aria-live="assertive"
+                            class="text-xs text-red-700 font-semibold"
+                          >
+                            {{ resourceErrors['category'] }}
+                          </p>
+                        }
+                      </div>
+                      <!-- Icono (icon) -->
+                      <div class="space-y-1.5 md:col-span-2">
+                        <label for="resource-icon" class="block text-xs font-bold text-slate-700">
+                          Icono
+                          <span class="text-[10px] font-normal text-slate-600"
+                            >(archivo del mapa)</span
+                          >
+                        </label>
+                        <select
+                          id="resource-icon"
+                          [(ngModel)]="resourceForm.icon"
+                          name="icon"
+                          class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-civic-primary focus:border-civic-primary"
+                          [disabled]="modalMode !== 'create' && modalMode !== 'edit'"
+                        >
+                          <option value="icono_patrulla.png">🚔 Patrulla</option>
+                          <option value="icono_moto_policial.png">🏍️ Moto Policial</option>
+                          <option value="icono_ambulancia.png">🚑 Ambulancia</option>
+                          <option value="icono_medico.png">🩺 Médico</option>
+                          <option value="icono_camion_bomberos.png">🚒 Camión Bomberos</option>
+                          <option value="icono_bombero.png">👨‍🚒 Bombero</option>
+                          <option value="icono_helicoptero.png">🚁 Helicóptero</option>
+                          <option value="icono_policia.png">👮 Policía</option>
+                          <option value="icono_camioneta.png">🚙 Camioneta</option>
+                          <option value="icono_otro.png">📦 Otro</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Identificador -->
+                  <div class="space-y-1.5">
+                    <label
+                      for="resource-identificador"
+                      class="block text-sm font-bold text-slate-700"
+                    >
+                      Identificador / Placa
+                      <span class="text-xs text-slate-600 font-normal"
+                        >(2-30 chars, sin espacios)</span
+                      >
+                    </label>
+                    <input
+                      id="resource-identificador"
+                      type="text"
+                      [(ngModel)]="resourceForm.identifier"
+                      (ngModelChange)="onValidateResourceField('identifier')"
+                      (blur)="onValidateResourceField('identifier')"
+                      name="identificador"
+                      maxlength="30"
+                      [readonly]="modalMode === 'edit'"
+                      placeholder="Ej: UCF-002"
+                      class="w-full h-12 px-4 rounded-xl border bg-white text-slate-800 font-bold font-mono focus:ring-2 transition-all"
+                      [ngClass]="
+                        modalMode === 'edit'
+                          ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
+                          : hasResourceError('identifier')
+                            ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                            : 'border-slate-200 focus:ring-civic-primary focus:border-civic-primary'
+                      "
+                      [attr.aria-invalid]="modalMode !== 'edit' && hasResourceError('identifier')"
+                      [attr.aria-describedby]="
+                        modalMode !== 'edit' && hasResourceError('identifier')
+                          ? 'resource-identificador-error'
+                          : null
+                      "
+                    />
+                    @if (modalMode !== 'edit' && hasResourceError('identifier')) {
+                      <p
+                        id="resource-identificador-error"
+                        class="text-xs text-red-700 font-semibold"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ resourceErrors['identifier'] }}
+                      </p>
+                    }
+                    @if (modalMode === 'edit') {
+                      <p class="text-xs text-civic-primary font-medium">
+                        No se puede modificar después del registro.
+                      </p>
+                    }
+                  </div>
+                  <!-- Encargado -->
+                  <div class="space-y-1.5">
+                    <label
+                      for="resource-encargado-nombre"
+                      class="block text-sm font-bold text-slate-700"
+                    >
+                      Personal Encargado
+                      <span class="text-xs text-slate-600 font-normal">(opcional)</span>
+                    </label>
+                    <input
+                      id="resource-encargado-nombre"
+                      type="text"
+                      [(ngModel)]="resourceForm.managerName"
+                      (ngModelChange)="onValidateResourceField('managerName')"
+                      (blur)="onValidateResourceField('managerName')"
+                      name="encargadoNombre"
+                      maxlength="100"
+                      placeholder="Ej: Suboficial Jorge Perez"
+                      class="w-full h-12 px-4 rounded-xl border bg-white text-slate-800 focus:ring-2 transition-all"
+                      [ngClass]="
+                        hasResourceError('managerName')
+                          ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                          : 'border-slate-200 focus:ring-civic-primary focus:border-civic-primary'
+                      "
+                      [attr.aria-invalid]="hasResourceError('managerName')"
+                      [attr.aria-describedby]="
+                        hasResourceError('managerName') ? 'resource-encargado-nombre-error' : null
+                      "
+                    />
+                    @if (hasResourceError('managerName')) {
+                      <p
+                        id="resource-encargado-nombre-error"
+                        class="text-xs text-red-700 font-semibold"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ resourceErrors['managerName'] }}
+                      </p>
+                    }
+                  </div>
+                </div>
+              </section>
+              <!-- Entidad propietaria -->
+              <section class="rounded-xl border border-civic-border bg-civic-surface-soft p-5">
+                <h3 class="text-base font-black text-slate-800 mb-4 flex items-center gap-2">
+                  <span class="w-1.5 h-5 rounded-full bg-civic-ink inline-block"></span>
+                  Entidad propietaria
+                </h3>
+                <!-- Caso 1: Usuario en ámbito de su propia entidad (enScopeDeEntidad) en modo Crear -->
+                @if (modalMode === 'create' && isEntityScoped) {
+                  <div
+                    class="p-3.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3 shadow-2xs"
+                  >
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div
+                        class="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-xl shrink-0"
+                      >
+                        {{ getEntityTypeIcon(effectiveEntityType) }}
+                      </div>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                          <p class="text-xs font-bold text-slate-800 lg:truncate">
+                            {{ getEntityBusinessName(resourceForm.entityId) }}
+                          </p>
+                          <span
+                            class="text-[10px] font-bold px-1.5 py-0.2 rounded border"
+                            [ngClass]="getColorBadgeTypeEntity(effectiveEntityType)"
+                          >
+                            {{ formatText(effectiveEntityType) }}
+                          </span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 mt-0.5 flex items-center gap-1">
+                          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          Asignado automáticamente a tu entidad
+                        </p>
+                      </div>
+                    </div>
+                    <div
+                      class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold border border-slate-200 shrink-0"
+                    >
+                      Fijado por tu sesión
+                    </div>
+                  </div>
+                }
+                <!-- Caso 2: Super Admin en modo Crear (puede seleccionar cualquier entidad) -->
+                @if (modalMode === 'create' && !isEntityScoped) {
+                  <div class="space-y-1.5">
+                    <label for="resource-entidad-id" class="block text-sm font-bold text-slate-700"
+                      >Entidad</label
+                    >
+                    <select
+                      id="resource-entidad-id"
+                      [(ngModel)]="resourceForm.entityId"
+                      name="entidadId"
+                      (ngModelChange)="onEntityFormChange($event)"
+                      (blur)="onValidateResourceField('entityId')"
+                      class="w-full h-12 px-4 rounded-xl border bg-white text-slate-800 focus:ring-2 transition-all"
+                      [ngClass]="
+                        hasResourceError('entityId')
+                          ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                          : 'border-slate-200 focus:ring-civic-primary focus:border-civic-primary'
+                      "
+                      [attr.aria-invalid]="hasResourceError('entityId')"
+                      [attr.aria-describedby]="
+                        hasResourceError('entityId') ? 'resource-entidad-id-error' : null
+                      "
+                    >
+                      <option value="">Seleccione entidad propietaria</option>
+                      @for (ent of entities; track trackByEntityId($index, ent)) {
+                        <option [value]="ent.id">
+                          {{ ent.businessName }} — {{ formatText(ent.entityType) }}
+                        </option>
+                      }
+                    </select>
+                    @if (hasResourceError('entityId')) {
+                      <p
+                        id="resource-entidad-id-error"
+                        class="text-xs text-red-700 font-semibold"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ resourceErrors['entityId'] }}
+                      </p>
+                    }
+                  </div>
+                }
+                <!-- Caso 3: Modo Editar (solo lectura) -->
+                @if (modalMode === 'edit') {
+                  <div
+                    class="p-3.5 rounded-xl border border-slate-200 bg-slate-100/70 flex items-center justify-between gap-3"
+                  >
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div
+                        class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-xl shrink-0 shadow-2xs"
+                      >
+                        {{ getEntityTypeIcon(getEntityType(resourceForm.entityId)) }}
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-slate-700 lg:truncate">
+                          {{ getEntityBusinessName(resourceForm.entityId) }}
+                        </p>
+                        <p class="text-[11px] text-slate-600 mt-0.5">
+                          {{ formatText(getEntityType(resourceForm.entityId)) }}
+                        </p>
+                      </div>
+                    </div>
+                    <div
+                      class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-semibold shrink-0"
+                    >
+                      <span aria-hidden="true" class="material-symbols-outlined text-xs">lock</span>
+                      <span>No modificable</span>
+                    </div>
+                  </div>
+                }
+              </section>
+              <!-- Zona operativa -->
+              <section class="rounded-xl border border-slate-200 bg-white p-5">
+                <h3 class="text-base font-black text-slate-800 mb-4 flex items-center gap-2">
+                  <span class="w-1.5 h-5 rounded-full bg-sky-500 inline-block"></span>
+                  Zona operativa
+                  <span class="text-xs text-slate-600 font-normal">(opcional)</span>
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div class="space-y-1.5">
+                    <label for="resource-zona-nombre" class="block text-sm font-bold text-slate-700"
+                      >Nombre de zona</label
+                    >
+                    <input
+                      id="resource-zona-nombre"
+                      type="text"
+                      [(ngModel)]="resourceForm.zoneName"
+                      name="zonaNombre"
+                      maxlength="100"
+                      placeholder="Ej: Parque del Banco de la Nación"
+                      class="w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-slate-800 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all"
+                    />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="resource-zona-codigo" class="block text-sm font-bold text-slate-700"
+                      >Código</label
+                    >
+                    <input
+                      id="resource-zona-codigo"
+                      type="text"
+                      [(ngModel)]="resourceForm.zoneCode"
+                      name="zonaCodigo"
+                      maxlength="30"
+                      placeholder="Ej: ZONA-PBC-001"
+                      class="w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-slate-800 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all font-mono"
+                    />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label
+                      for="resource-zona-distrito"
+                      class="block text-sm font-bold text-slate-700"
+                      >Distrito</label
+                    >
+                    <input
+                      id="resource-zona-distrito"
+                      type="text"
+                      [(ngModel)]="resourceForm.zoneDistrict"
+                      name="zonaDistrito"
+                      maxlength="80"
+                      placeholder="Ej: San Vicente de Cañete"
+                      class="w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-slate-800 focus:ring-2 focus:ring-sky-400 focus:border-sky-400 transition-all"
+                    />
+                  </div>
+                </div>
+              </section>
+              <!-- Estados -->
+              <section class="rounded-xl border border-slate-200 bg-white p-5">
+                <h3 class="text-base font-black text-slate-800 mb-4 flex items-center gap-2">
+                  <span class="w-1.5 h-5 rounded-full bg-emerald-500 inline-block"></span>
+                  Estados
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                  <div class="space-y-1.5">
+                    <label
+                      for="resource-estado-disponibilidad"
+                      class="block text-sm font-bold text-slate-700"
+                      >Disponibilidad</label
+                    >
+                    <select
+                      id="resource-estado-disponibilidad"
+                      [attr.aria-invalid]="hasResourceError('availability')"
+                      [attr.aria-describedby]="
+                        hasResourceError('availability')
+                          ? 'resource-estado-disponibilidad-error'
+                          : null
+                      "
+                      [(ngModel)]="resourceForm.availability"
+                      (ngModelChange)="onValidateResourceField('availability')"
+                      name="estadoDisponibilidad"
+                      [disabled]="modalMode === 'edit' && hasActiveOrder(selectedResource?.id)"
+                      class="w-full h-12 px-4 rounded-xl border bg-white text-slate-800 focus:ring-2 transition-all"
+                      [ngClass]="
+                        modalMode === 'edit' && hasActiveOrder(selectedResource?.id)
+                          ? 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
+                          : hasResourceError('availability')
+                            ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                            : 'border-slate-200 focus:ring-emerald-400 focus:border-emerald-400'
+                      "
+                    >
+                      <option value="DISPONIBLE">🟢 Disponible</option>
+                      <option value="OCUPADO">🟠 Ocupado</option>
+                      <option value="EN_MANTENIMIENTO">🔴 En mantenimiento</option>
+                      <option value="FUERA_DE_SERVICIO">⚫ Fuera de servicio</option>
+                      <option value="RESERVADO">🟡 Reservado</option>
+                    </select>
+                    @if (modalMode === 'edit' && hasActiveOrder(selectedResource?.id)) {
+                      <div
+                        class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2 text-xs text-amber-800 mt-1"
+                      >
+                        <span class="text-sm shrink-0">🔒</span>
+                        <span
+                          >Vehículo con Orden Técnica
+                          <b>{{ getActiveOrderCode(selectedResource?.id) }}</b>. La disponibilidad
+                          está gobernada por Flota y Mantenimiento.</span
+                        >
+                      </div>
+                    }
+                    @if (hasResourceError('availability')) {
+                      <p
+                        id="resource-estado-disponibilidad-error"
+                        class="text-xs text-red-700 font-semibold"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ resourceErrors['availability'] }}
+                      </p>
+                    }
+                  </div>
+                  <div class="space-y-1.5">
+                    <label
+                      for="resource-subestado-operativo"
+                      class="block text-sm font-bold text-slate-700"
+                      >Subestado operativo</label
+                    >
+                    <select
+                      id="resource-subestado-operativo"
+                      [(ngModel)]="resourceForm.operationalSubstatus"
+                      (ngModelChange)="onValidateResourceField('operationalSubstatus')"
+                      name="subestadoOperativo"
+                      class="w-full h-12 px-4 rounded-xl border bg-white text-slate-800 focus:ring-2 transition-all"
+                      [ngClass]="
+                        hasResourceError('operationalSubstatus')
+                          ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                          : 'border-slate-200 focus:ring-emerald-400 focus:border-emerald-400'
+                      "
+                      [attr.aria-invalid]="hasResourceError('operationalSubstatus')"
+                      [attr.aria-describedby]="
+                        hasResourceError('operationalSubstatus')
+                          ? 'resource-subestado-operativo-error'
+                          : null
+                      "
+                    >
+                      <option value="ASIGNADO_PATRULLAJE">Asignado patrullaje</option>
+                      <option value="MANTENIMIENTO_PREVENTIVO">Mantenimiento preventivo</option>
+                      <option value="MANTENIMIENTO_CORRECTIVO">Mantenimiento correctivo</option>
+                      <option value="PRESTADO_TEMPORALMENTE">Prestado temporalmente</option>
+                      <option value="EN_COMISION">En comisión</option>
+                      <option value="EN_CAPACITACION">En capacitación</option>
+                    </select>
+                    @if (hasResourceError('operationalSubstatus')) {
+                      <p
+                        id="resource-subestado-operativo-error"
+                        class="text-xs text-red-700 font-semibold"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ resourceErrors['operationalSubstatus'] }}
+                      </p>
+                    }
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="resource-estado" class="block text-sm font-bold text-slate-700"
+                      >Estado del registro</label
+                    >
+                    <select
+                      id="resource-estado"
+                      [(ngModel)]="resourceForm.status"
+                      name="estado"
+                      class="w-full h-12 px-4 rounded-xl border border-slate-200 bg-white text-slate-800 focus:ring-2 focus:ring-emerald-400 focus:border-emerald-400 transition-all"
+                    >
+                      <option value="ACTIVO">Activo</option>
+                      <option value="INACTIVO">Inactivo</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+              <!-- Botones -->
+              <div class="flex items-center justify-end gap-4 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  (click)="onCloseModal()"
+                  class="px-6 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 hover:text-slate-800 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  [disabled]="isSaving || !isResourceFormValid"
+                  class="civic-btn civic-btn--primary"
+                >
+                  {{ isSaving ? 'Guardando...' : 'Guardar Registro' }}
+                </button>
+              </div>
+            </form>
+          }
+          <!-- ===== MODO VER ===== -->
+          @if (modalMode === 'view' && selectedResource) {
+            <div class="space-y-6">
+              <!-- Resumen -->
+              <section class="rounded-xl border border-civic-border bg-civic-surface p-5 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div class="flex items-center gap-3.5">
+                    <div
+                      class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-2xl shrink-0 shadow-2xs"
+                    >
+                      {{ getEmojiCatalog(getCatalogById(resolveCatalogId(selectedResource))) }}
+                    </div>
+                    <div>
+                      <p class="text-xs font-medium text-civic-text-muted mb-0.5">
+                        Resumen del recurso
+                      </p>
+                      <h3 class="text-xl font-bold text-slate-800">
+                        {{ getCatalogVisualLabel(resolveCatalogId(selectedResource)) }}
+                      </h3>
+                      <p class="text-xs text-slate-600 mt-1 flex items-center gap-1.5 flex-wrap">
+                        <span
+                          class="font-bold px-1.5 py-0.2 rounded border text-[10px]"
+                          [ngClass]="
+                            getColorCategory(
+                              getCatalogParentCategory(resolveCatalogId(selectedResource))
+                            )
+                          "
+                        >
+                          {{
+                            formatText(getCatalogParentCategory(resolveCatalogId(selectedResource)))
+                          }}
+                        </span>
+                        <span>·</span>
+                        <span class="font-medium text-slate-600">{{
+                          formatText(getCatalogResourceType(resolveCatalogId(selectedResource)))
+                        }}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <span
+                      class="inline-flex px-3 py-1.5 rounded-full text-xs font-bold border"
+                      [ngClass]="getStatusClassName(resolveStatus(selectedResource))"
+                    >
+                      {{ formatText(resolveStatus(selectedResource)) }}
+                    </span>
+                    <span
+                      class="inline-flex px-3 py-1.5 rounded-full text-xs font-bold border"
+                      [ngClass]="getSubstatusClassName(resolveSubstatus(selectedResource))"
+                    >
+                      {{ formatText(resolveSubstatus(selectedResource)) }}
+                    </span>
+                  </div>
+                </div>
+                <div class="mt-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div class="rounded-lg bg-civic-surface-soft border border-civic-border p-4">
+                    <p class="text-xs text-civic-text-muted font-medium mb-1">
+                      Identificador / Placa
+                    </p>
+                    <p class="font-semibold text-civic-text font-mono">
+                      {{ selectedResource.identificador }}
+                    </p>
+                  </div>
+                  <div class="rounded-lg bg-civic-surface-soft border border-civic-border p-4">
+                    <p class="text-xs text-civic-text-muted font-medium mb-1">Personal a cargo</p>
+                    <p class="font-semibold text-civic-text">
+                      {{ resolveManager(selectedResource) || 'No asignado' }}
+                    </p>
+                  </div>
+                  <div class="rounded-lg bg-civic-surface-soft border border-civic-border p-4">
+                    <p class="text-xs text-civic-text-muted font-medium mb-1">
+                      Estado del registro
+                    </p>
+                    <p class="font-semibold text-civic-text">
+                      {{ selectedResource.estado || '-' }}
+                    </p>
+                  </div>
+                </div>
+              </section>
+              <!-- Entidad -->
+              <section class="rounded-2xl border border-slate-200 bg-white p-5">
+                <h4 class="text-base font-black text-slate-800 mb-4">Entidad propietaria</h4>
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                  <p class="font-bold text-slate-800">
+                    {{ getEntityBusinessName(resolveEntityId(selectedResource)) }}
+                  </p>
+                  <p class="text-sm text-slate-600 mt-1">
+                    {{ formatText(getEntityType(resolveEntityId(selectedResource))) }}
+                  </p>
+                </div>
+              </section>
+              <!-- Zona operativa -->
+              <section class="rounded-2xl border border-slate-200 bg-white p-5">
+                <h4 class="text-base font-black text-slate-800 mb-4">Zona operativa</h4>
+                @if (resolveZone(selectedResource); as zoneItem) {
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                      <p class="text-xs text-slate-600 font-bold uppercase tracking-wider mb-1">
+                        Nombre
+                      </p>
+                      <p class="font-bold text-slate-800">{{ zoneItem.zone || '-' }}</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                      <p class="text-xs text-slate-600 font-bold uppercase tracking-wider mb-1">
+                        Código
+                      </p>
+                      <p class="font-bold text-slate-800 font-mono">{{ zoneItem.code || '-' }}</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                      <p class="text-xs text-slate-600 font-bold uppercase tracking-wider mb-1">
+                        Distrito
+                      </p>
+                      <p class="font-bold text-slate-800">{{ zoneItem.district || '-' }}</p>
+                    </div>
+                  </div>
+                } @else {
+                  <p
+                    class="text-sm text-slate-600 italic p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200"
+                  >
+                    Sin zona operativa asignada.
+                  </p>
+                }
+              </section>
+              <!-- Catálogo -->
+              <section class="rounded-2xl border border-slate-200 bg-white p-5">
+                <h4 class="text-base font-black text-slate-800 mb-4">Catálogo del recurso</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <p class="text-xs text-slate-600 font-bold uppercase tracking-wider mb-1">
+                      Recurso
+                    </p>
+                    <p class="font-bold text-slate-800">
+                      {{ getCatalogVisualLabel(resolveCatalogId(selectedResource)) }}
+                    </p>
+                  </div>
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <p class="text-xs text-slate-600 font-bold uppercase tracking-wider mb-1">
+                      Categoría
+                    </p>
+                    <p class="font-bold text-slate-800">
+                      {{ formatText(getCatalogParentCategory(resolveCatalogId(selectedResource))) }}
+                    </p>
+                  </div>
+                  <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                    <p class="text-xs text-slate-600 font-bold uppercase tracking-wider mb-1">
+                      Tipo
+                    </p>
+                    <p class="font-bold text-slate-800">
+                      {{ formatText(getCatalogResourceType(resolveCatalogId(selectedResource))) }}
+                    </p>
+                  </div>
+                </div>
+              </section>
+              <!-- Botones ver -->
+              <div class="flex justify-end gap-4 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  (click)="onCloseModal()"
+                  class="px-6 py-3 rounded-xl bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 transition-colors"
+                >
+                  Cerrar
+                </button>
+                @if (
+                  canEdit(selectedResource) && resolveStatus(selectedResource) !== 'DADO_DE_BAJA'
+                ) {
+                  <button
+                    type="button"
+                    (click)="onOpenEditFromDetail()"
+                    class="civic-btn civic-btn--primary text-sm"
+                  >
+                    Editar Recurso
+                  </button>
+                }
+                @if (!canEdit(selectedResource)) {
+                  <span
+                    class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold uppercase tracking-wider"
+                  >
+                    Solo lectura
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

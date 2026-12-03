@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+
+/* ── Multi-Tenant Base Theme · Institutional variables dynamically resolved by TenantContextService ─────── */
+/* static: también se emiten las variables que solo usan los SCSS. */
+@theme static {
+  --font-display: 'Lexend', system-ui, sans-serif;
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+
+  --color-civic-bg: #eef2f7;
+  --color-civic-bg-alt: #e2e8f0;
+  --color-civic-sidebar: #ffffff;
+  --color-civic-sidebar-surface: #ffffff;
+  --color-civic-sidebar-deep: #f4f7fc;
+  --color-civic-sidebar-border: #d9e2ef;
+  --color-civic-surface: #ffffff;
+  --color-civic-surface-soft: #f4f7fc;
+  --color-civic-surface-muted: #e8eef6;
+  --color-civic-surface-tint: #eef3fa;
+
+  --color-civic-ink: #475569;
+  --color-civic-ink-deep: #0d1b3e;
+
+  --color-civic-navy: #0d1b3e;
+  --color-civic-navy-soft: #152a52;
+  --color-civic-navy-muted: #243868;
+
+  --color-civic-primary: #1b4fd8;
+  --color-civic-primary-light: #3b6ef0;
+  --color-civic-primary-dark: #153db0;
+  --color-civic-primary-soft: #e8eefc;
+  --color-civic-primary-muted: #c5d4f7;
+  --color-civic-primary-glow: #d6e0fa;
+
+  --color-civic-teal: #0f766e;
+  --color-civic-teal-soft: #ecfdf5;
+  --color-civic-teal-muted: #99f6e4;
+
+  --color-civic-violet: #4c5fd7;
+  --color-civic-violet-soft: #eef0ff;
+  --color-civic-violet-muted: #cfd5f7;
+
+  --color-civic-accent: #f5a623; /* solo acentos decorativos/bordes; para texto sobre claro usar accent-dark/accent-text */
+  --color-civic-accent-light: #f7b84d; /* solo sobre fondos oscuros (#0d1b3e: 10.3:1) */
+  --color-civic-accent-dark: #8f5d07; /* texto ámbar: 5.3:1 sobre accent-soft, WCAG AA */
+  --color-civic-accent-soft: #fff8eb;
+  --color-civic-accent-text: #7a4e08;
+
+  --color-civic-auth-deep: #0d1b3e;
+  --color-civic-auth-mid: #152a52;
+  --color-civic-auth-glow: #1b4fd8;
+  --color-civic-auth-highlight: #f5a623;
+
+  --color-civic-input-bg: #ffffff;
+  --color-civic-input-border: #d9e2ef;
+
+  --color-civic-text: #0d1b3e;
+  --color-civic-text-secondary: #334155;
+  --color-civic-text-muted: #586579;
+  --color-civic-placeholder: #586579;
+
+  --color-civic-text-on-dark: #f8fafc;
+  --color-civic-text-on-dark-secondary: #c5d0e6;
+  --color-civic-text-on-dark-muted: #8fa0bf;
+
+  --color-civic-border: #d9e2ef;
+  --color-civic-border-strong: #b8c7dc;
+  --color-civic-border-focus: #1b4fd8;
+
+  --color-civic-danger: #dc2626;
+  --color-civic-danger-soft: #fef2f2;
+
+  --color-civic-emergency: #dc2626;
+  --color-civic-emergency-soft: #fef2f2;
+
+  --color-civic-success: #047857;
+  --color-civic-success-soft: #ecfdf5;
+
+  --radius-civic-sm: 8px;
+  --radius-civic-md: 10px;
+  --radius-civic-lg: 12px;
+  --radius-civic-xl: 16px;
+
+  --shadow-civic-md: 0 1px 3px rgb(13 27 62 / 0.06), 0 1px 2px rgb(13 27 62 / 0.04);
+  --shadow-civic-lg: 0 4px 14px rgb(27 79 216 / 0.08), 0 2px 6px rgb(13 27 62 / 0.04);
+  --shadow-civic-primary: 0 2px 8px rgb(27 79 216 / 0.28);
+  --shadow-civic-card: 0 1px 2px rgb(13 27 62 / 0.05), 0 4px 16px rgb(13 27 62 / 0.04);
+  --shadow-civic-elevated: 0 8px 28px rgb(13 27 62 / 0.08), 0 2px 8px rgb(27 79 216 / 0.05);
+}

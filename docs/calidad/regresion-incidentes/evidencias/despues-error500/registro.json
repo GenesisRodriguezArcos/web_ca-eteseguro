@@ -1,0 +1,25 @@
+{
+  "version": "despues",
+  "peticiones": [
+    {
+      "metodo": "POST",
+      "ruta": "/canete-seguro/api/incidents/manual",
+      "cuerpo": {
+        "severity": "ALTA",
+        "location": {
+          "lat": -13.091182558023553,
+          "lng": -76.37060165405275
+        },
+        "emergencyType": "INCENDIO",
+        "description": "Humo denso en vivienda, reportado por patrullaje."
+      }
+    }
+  ],
+  "consola": [
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Error al crear incidencia: [object HttpErrorResponse]"
+  ],
+  "sseRecibido": true,
+  "modalTieneTipo": true,
+  "botonTras8s": ["Creando..."]
+}

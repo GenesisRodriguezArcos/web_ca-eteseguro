@@ -1,0 +1,1266 @@
+<div class="civic-page">
+  <!-- ══ TOAST ══════════════════════════════════════════════════════════════ -->
+  @if (toast) {
+    <div class="civic-toast-overlay" (click)="onCloseToast()">
+      <div
+        class="civic-toast-card"
+        (click)="$event.stopPropagation()"
+        [class.civic-toast-card--success]="toast.type === 'success'"
+        [class.civic-toast-card--error]="toast.type === 'error'"
+        [class.civic-toast-card--info]="toast.type === 'info'"
+      >
+        <div class="civic-toast-card__icon">
+          @if (toast.type === 'success') {
+            ✅
+          }
+          @if (toast.type === 'error') {
+            ❌
+          }
+          @if (toast.type === 'info') {
+            ℹ️
+          }
+        </div>
+        <p class="civic-toast-card__title">
+          @if (toast.type === 'success') {
+            ¡Operación exitosa!
+          }
+          @if (toast.type === 'error') {
+            Ocurrió un error
+          }
+          @if (toast.type === 'info') {
+            Aviso
+          }
+        </p>
+        <p class="civic-toast-card__body">{{ toast.message }}</p>
+        <button type="button" (click)="onCloseToast()" class="civic-toast-card__btn">
+          Entendido
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ══ HEADER ═════════════════════════════════════════════════════════════ -->
+  <header class="patrol-header">
+    <div class="patrol-header__left">
+      <div class="patrol-header__icon-wrap">
+        <svg class="patrol-header__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.8"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2
+                   M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2
+                   m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"
+          />
+        </svg>
+      </div>
+      <div>
+        <p class="patrol-header__eyebrow">Gestión operativa del sistema</p>
+        <h1 class="patrol-header__title">Asignación de Patrullaje</h1>
+        <p class="patrol-header__lead">Gestión de turnos y asignaciones de recursos por entidad</p>
+      </div>
+    </div>
+
+    <div class="patrol-header__actions">
+      @if (canExport) {
+        <button
+          type="button"
+          (click)="onExportExcel()"
+          [disabled]="isLoading || isExporting || filteredSubassignments.length === 0"
+          class="civic-btn civic-btn--secondary"
+        >
+          @if (!isExporting) {
+            <svg class="civic-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+              />
+            </svg>
+          }
+          @if (isExporting) {
+            <svg
+              class="civic-btn__icon animate-spin"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          }
+          {{ isExporting ? 'Generando…' : 'Excel' }}
+        </button>
+      }
+      @if (canExport) {
+        <button
+          type="button"
+          (click)="onExportPdf()"
+          [disabled]="isLoading || isExporting || filteredSubassignments.length === 0"
+          class="civic-btn civic-btn--secondary"
+        >
+          @if (!isExporting) {
+            <svg class="civic-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414
+                   A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+              />
+            </svg>
+          }
+          @if (isExporting) {
+            <svg
+              class="civic-btn__icon animate-spin"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          }
+          {{ isExporting ? 'Generando…' : 'PDF' }}
+        </button>
+      }
+      @if (canCreate) {
+        <button type="button" (click)="onOpenCreate()" class="civic-btn civic-btn--primary">
+          <svg class="civic-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
+          Nueva asignación
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- ══ KPI CARDS ══════════════════════════════════════════════════════════ -->
+  <section class="patrol-kpi-grid">
+    <button
+      type="button"
+      class="patrol-kpi patrol-kpi--neutral"
+      [class.patrol-kpi--active-filter]="activeFilter === 'TODOS'"
+      (click)="onSelectFilter('TODOS')"
+    >
+      <div class="patrol-kpi__icon-wrap patrol-kpi__icon-wrap--slate">
+        <svg class="patrol-kpi__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 6h16M4 10h16M4 14h16M4 18h16"
+          />
+        </svg>
+      </div>
+      <div class="patrol-kpi__body">
+        <p class="patrol-kpi__label">Total</p>
+        <p class="patrol-kpi__value">{{ subassignments.length }}</p>
+        <p class="patrol-kpi__sub patrol-kpi__sub--success">
+          ↑ {{ countByStatus('ACTIVA') }} activas
+        </p>
+      </div>
+    </button>
+
+    <button
+      type="button"
+      class="patrol-kpi patrol-kpi--success"
+      [class.patrol-kpi--active-filter]="activeFilter === 'ACTIVA'"
+      (click)="onSelectFilter('ACTIVA')"
+    >
+      <div class="patrol-kpi__icon-wrap patrol-kpi__icon-wrap--success">
+        <span class="patrol-kpi__pulse"></span>
+      </div>
+      <div class="patrol-kpi__body">
+        <p class="patrol-kpi__label patrol-kpi__label--success">Activas</p>
+        <p class="patrol-kpi__value patrol-kpi__value--success">{{ countByStatus('ACTIVA') }}</p>
+        <p class="patrol-kpi__sub">
+          {{
+            subassignments.length
+              ? ((countByStatus('ACTIVA') * 100) / subassignments.length | number: '1.0-0')
+              : 0
+          }}% del total
+        </p>
+      </div>
+    </button>
+
+    <button
+      type="button"
+      class="patrol-kpi patrol-kpi--info"
+      [class.patrol-kpi--active-filter]="activeFilter === 'FINALIZADA'"
+      (click)="onSelectFilter('FINALIZADA')"
+    >
+      <div class="patrol-kpi__icon-wrap patrol-kpi__icon-wrap--primary">
+        <svg class="patrol-kpi__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M5 13l4 4L19 7"
+          />
+        </svg>
+      </div>
+      <div class="patrol-kpi__body">
+        <p class="patrol-kpi__label patrol-kpi__label--primary">Finalizadas</p>
+        <p class="patrol-kpi__value patrol-kpi__value--primary">
+          {{ countByStatus('FINALIZADA') }}
+        </p>
+        <p class="patrol-kpi__sub">
+          {{
+            subassignments.length
+              ? ((countByStatus('FINALIZADA') * 100) / subassignments.length | number: '1.0-0')
+              : 0
+          }}% del total
+        </p>
+      </div>
+    </button>
+
+    <button
+      type="button"
+      class="patrol-kpi patrol-kpi--alert"
+      [class.patrol-kpi--active-filter]="activeFilter === 'CANCELADA'"
+      (click)="onSelectFilter('CANCELADA')"
+    >
+      <div class="patrol-kpi__icon-wrap patrol-kpi__icon-wrap--alert">
+        <svg class="patrol-kpi__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </div>
+      <div class="patrol-kpi__body">
+        <p class="patrol-kpi__label patrol-kpi__label--alert">Canceladas</p>
+        <p class="patrol-kpi__value patrol-kpi__value--alert">{{ countByStatus('CANCELADA') }}</p>
+        <p class="patrol-kpi__sub">
+          {{
+            subassignments.length
+              ? ((countByStatus('CANCELADA') * 100) / subassignments.length | number: '1.0-0')
+              : 0
+          }}% del total
+        </p>
+      </div>
+    </button>
+
+    <!-- KPI GPS -->
+    <button
+      type="button"
+      class="patrol-kpi patrol-kpi--geo"
+      [class.patrol-kpi--active-filter]="activeView === 'map'"
+      (click)="onChangeView('map')"
+    >
+      <div class="patrol-kpi__icon-wrap patrol-kpi__icon-wrap--geo">
+        <svg class="patrol-kpi__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+          />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+          />
+        </svg>
+      </div>
+      <div class="patrol-kpi__body">
+        <p class="patrol-kpi__label patrol-kpi__label--geo">Con GPS</p>
+        <p class="patrol-kpi__value patrol-kpi__value--geo">{{ withGpsCount }}</p>
+        <p class="patrol-kpi__sub">Ver en mapa →</p>
+      </div>
+    </button>
+  </section>
+
+  <!-- ══ TABS LISTA / MAPA ═══════════════════════════════════════════════════ -->
+  <div class="patrol-view-tabs">
+    <button
+      type="button"
+      class="patrol-view-tab"
+      [class.patrol-view-tab--active]="activeView === 'list'"
+      (click)="onChangeView('list')"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M4 6h16M4 10h16M4 14h16M4 18h16"
+        />
+      </svg>
+      Lista
+    </button>
+    <button
+      type="button"
+      class="patrol-view-tab patrol-view-tab--map"
+      [class.patrol-view-tab--active]="activeView === 'map'"
+      (click)="onChangeView('map')"
+    >
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+        />
+      </svg>
+      Mapa en tiempo real
+      @if (withGpsCount > 0) {
+        <span class="patrol-view-tab__badge">{{ withGpsCount }}</span>
+      }
+    </button>
+  </div>
+
+  <!-- ══ VISTA LISTA ═════════════════════════════════════════════════════════ -->
+  @if (activeView === 'list') {
+    <!-- Filtros -->
+    <section class="patrol-filters">
+      <div class="patrol-filters__search">
+        <svg
+          class="patrol-filters__search-icon"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+          />
+        </svg>
+        <input
+          type="text"
+          [(ngModel)]="search"
+          (ngModelChange)="onApplyFilters()"
+          placeholder="Buscar por recurso, entidad, turno, responsable…"
+          class="patrol-filters__input"
+        />
+      </div>
+      <div class="patrol-filters__tabs">
+        <button
+          type="button"
+          (click)="onSelectFilter('TODOS')"
+          class="patrol-tab"
+          [class.patrol-tab--active]="activeFilter === 'TODOS'"
+        >
+          Todos <span class="patrol-tab__count">{{ subassignments.length }}</span>
+        </button>
+        <button
+          type="button"
+          (click)="onSelectFilter('ACTIVA')"
+          class="patrol-tab patrol-tab--success"
+          [class.patrol-tab--active]="activeFilter === 'ACTIVA'"
+        >
+          🟢 Activa <span class="patrol-tab__count">{{ countByStatus('ACTIVA') }}</span>
+        </button>
+        <button
+          type="button"
+          (click)="onSelectFilter('FINALIZADA')"
+          class="patrol-tab patrol-tab--primary"
+          [class.patrol-tab--active]="activeFilter === 'FINALIZADA'"
+        >
+          ✓ Finalizada <span class="patrol-tab__count">{{ countByStatus('FINALIZADA') }}</span>
+        </button>
+        <button
+          type="button"
+          (click)="onSelectFilter('CANCELADA')"
+          class="patrol-tab patrol-tab--alert"
+          [class.patrol-tab--active]="activeFilter === 'CANCELADA'"
+        >
+          ✕ Cancelada <span class="patrol-tab__count">{{ countByStatus('CANCELADA') }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Tabla -->
+    <section class="civic-table-wrap">
+      @if (isLoading) {
+        <div class="civic-loading">
+          <div class="civic-loading__spinner" aria-hidden="true"></div>
+          <p class="civic-loading__text">Cargando asignaciones de patrullaje…</p>
+        </div>
+      } @else if (loadError) {
+        <div class="patrol-error-banner">
+          <div class="patrol-error-banner__icon">⚠️</div>
+          <div>
+            <p class="patrol-error-banner__title">No se pudieron cargar los datos</p>
+            <p class="patrol-error-banner__body" role="alert">{{ loadError }}</p>
+          </div>
+          <button type="button" (click)="onLoadData()" class="civic-btn civic-btn--secondary">
+            Reintentar
+          </button>
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="patrol-table civic-table-wrap__table">
+            <thead class="patrol-table__head civic-table-wrap__head">
+              <tr>
+                <th class="patrol-table__head-cell civic-table-wrap__head-cell">Recurso</th>
+                <th class="patrol-table__head-cell civic-table-wrap__head-cell">Entidad destino</th>
+                <th class="patrol-table__head-cell civic-table-wrap__head-cell">Turno</th>
+                <th class="patrol-table__head-cell civic-table-wrap__head-cell">Asignado por</th>
+                <th class="patrol-table__head-cell civic-table-wrap__head-cell">Fecha inicio</th>
+                <th class="patrol-table__head-cell civic-table-wrap__head-cell">Fecha fin</th>
+                <th class="text-center patrol-table__head-cell civic-table-wrap__head-cell">GPS</th>
+                <th class="patrol-table__head-cell civic-table-wrap__head-cell">Estado</th>
+                <th class="text-center patrol-table__head-cell civic-table-wrap__head-cell">
+                  Acciones
+                </th>
+              </tr>
+            </thead>
+            <tbody class="civic-table-wrap__body">
+              @for (s of filteredSubassignments; track trackById($index, s)) {
+                <tr class="patrol-table__row civic-table-wrap__body-row">
+                  <td class="patrol-table__cell patrol-table__row-cell civic-table-wrap__cell">
+                    <span class="patrol-table__resource-tag">
+                      {{ getResourceIdentifier(s.resourceId) }}
+                    </span>
+                  </td>
+                  <td class="patrol-table__cell patrol-table__row-cell civic-table-wrap__cell">
+                    <p class="patrol-table__entity">
+                      {{ getEntityBusinessName(s.targetEntityId) }}
+                    </p>
+                  </td>
+                  <td class="patrol-table__cell patrol-table__row-cell civic-table-wrap__cell">
+                    <span class="civic-badge" [ngClass]="getShiftClassName(s.shift)">
+                      {{ formatText(s.shift) }}
+                    </span>
+                  </td>
+                  <td class="patrol-table__cell patrol-table__row-cell civic-table-wrap__cell">
+                    <p class="patrol-table__meta">{{ s.assignedBy || '—' }}</p>
+                  </td>
+                  <td class="patrol-table__cell patrol-table__row-cell civic-table-wrap__cell">
+                    <p class="patrol-table__date">{{ formatDate(s.startDate) }}</p>
+                  </td>
+                  <td class="patrol-table__cell patrol-table__row-cell civic-table-wrap__cell">
+                    <p class="patrol-table__date">{{ formatDate(s.endDate) }}</p>
+                  </td>
+                  <!-- Indicador GPS -->
+                  <td
+                    class="patrol-table__cell text-center patrol-table__row-cell civic-table-wrap__cell"
+                  >
+                    @if (s.latitude != null && s.longitude != null) {
+                      <span
+                        class="patrol-gps-dot patrol-gps-dot--on"
+                        title="{{ s.latitude | number: '1.5-5' }}, {{
+                          s.longitude | number: '1.5-5'
+                        }}"
+                      >
+                        📍
+                      </span>
+                    } @else {
+                      <span class="patrol-gps-dot patrol-gps-dot--off" title="Sin ubicación GPS"
+                        >—</span
+                      >
+                    }
+                  </td>
+                  <td class="patrol-table__cell patrol-table__row-cell civic-table-wrap__cell">
+                    <span class="civic-badge" [ngClass]="getStatusClassName(s.status)">
+                      {{ formatText(s.status) }}
+                    </span>
+                  </td>
+                  <td
+                    class="patrol-table__cell patrol-table__cell--actions patrol-table__row-cell civic-table-wrap__cell"
+                  >
+                    <button
+                      aria-label="Ver detalle"
+                      type="button"
+                      (click)="onOpenView(s)"
+                      class="patrol-action-btn"
+                      title="Ver detalle"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                        />
+                      </svg>
+                    </button>
+                    @if (canCreate && s.status === 'ACTIVA') {
+                      <button
+                        aria-label="Editar"
+                        type="button"
+                        (click)="onOpenEdit(s)"
+                        class="patrol-action-btn patrol-action-btn--edit"
+                        title="Editar"
+                      >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5
+                                   m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                          />
+                        </svg>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+              @if (filteredSubassignments.length === 0) {
+                <tr class="civic-table-wrap__body-row">
+                  <td colspan="9" class="patrol-table__empty civic-table-wrap__cell">
+                    <div class="patrol-empty">
+                      <div class="patrol-empty__icon">📋</div>
+                      <p class="patrol-empty__title">No se encontraron asignaciones</p>
+                      <p class="patrol-empty__lead">
+                        Prueba con otros términos de búsqueda o ajusta los filtros.
+                      </p>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+  <!-- /vistaActiva === lista -->
+
+  <!-- ══ VISTA MAPA EN TIEMPO REAL ═══════════════════════════════════════════ -->
+  @if (activeView === 'map') {
+    <section class="patrol-map-section">
+      <div class="patrol-map-section__header">
+        <div class="patrol-map-section__title-wrap">
+          <svg
+            class="w-5 h-5 text-indigo-600"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+            />
+          </svg>
+          <div>
+            <h3 class="patrol-map-section__title">Patrulleros en tiempo real</h3>
+            <p class="patrol-map-section__sub">
+              Unidades activas con ubicación GPS registrada · Click en marcador para ver detalle
+            </p>
+          </div>
+        </div>
+        <div class="patrol-map-section__legend">
+          <span class="patrol-legend-item">
+            <span class="patrol-legend-dot" style="background: #d97706"></span> Día
+          </span>
+          <span class="patrol-legend-item">
+            <span class="patrol-legend-dot" style="background: #ea580c"></span> Tarde
+          </span>
+          <span class="patrol-legend-item">
+            <span class="patrol-legend-dot" style="background: #4f46e5"></span> Noche
+          </span>
+        </div>
+      </div>
+
+      @if (isLoading) {
+        <div class="patrol-map-loading">
+          <div class="civic-loading__spinner"></div>
+          <p>Cargando datos…</p>
+        </div>
+      } @else {
+        <app-geo-patrol-map
+          [subassignments]="subassignmentsForMap"
+          [getResourceLabel]="getResourceIdentifier.bind(this)"
+          [getEntityLabel]="getEntityBusinessName.bind(this)"
+          height="520px"
+          [radiusKm]="5"
+          [myPosition]="mapMyPosition"
+          [isSearchingNearby]="isSearchingNearbyPatrols"
+          [hasNearbyResults]="hasNearbyPatrolResults"
+          [nearbyResults]="nearbyPatrolResults"
+          (searchNearbyRequested)="onSearchNearbyPatrols()"
+          (clearNearbyRequested)="onClearNearbyPatrols()"
+        >
+        </app-geo-patrol-map>
+      }
+    </section>
+  }
+  <!-- /vistaActiva === mapa -->
+
+  <!-- ══ MODAL ═══════════════════════════════════════════════════════════════ -->
+  @if (isModalOpen) {
+    <div
+      class="civic-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="patrol-modal-title"
+      appDialog
+      (dialogClose)="onCloseModal()"
+    >
+      <div class="patrol-modal patrol-modal--wide">
+        <!-- Cabecera modal -->
+        <div class="patrol-modal__header">
+          <div class="patrol-modal__header-inner">
+            <div class="patrol-modal__header-icon">
+              @if (modalMode === 'create') {
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 4v16m8-8H4"
+                  />
+                </svg>
+              }
+              @if (modalMode === 'edit') {
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5
+                           m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
+                </svg>
+              }
+              @if (modalMode === 'view') {
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
+                </svg>
+              }
+            </div>
+            <div>
+              <h2 id="patrol-modal-title" class="patrol-modal__title">
+                @if (modalMode === 'create') {
+                  Nueva Asignación
+                }
+                @if (modalMode === 'view') {
+                  Detalle de Asignación
+                }
+                @if (modalMode === 'edit') {
+                  Editar Asignación
+                }
+              </h2>
+              <p class="patrol-modal__subtitle">Asignación de patrullaje por turno</p>
+            </div>
+          </div>
+          <button
+            aria-label="Cerrar"
+            type="button"
+            (click)="onCloseModal()"
+            class="patrol-modal__close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Cuerpo modal -->
+        <div class="patrol-modal__body">
+          <!-- ─── FORM CREAR / EDITAR ─────────────────────────────────── -->
+          @if (modalMode === 'create' || modalMode === 'edit') {
+            <form class="patrol-form" (ngSubmit)="onSaveSubassignment()">
+              <!-- Recurso y entidad -->
+              <section class="patrol-form__section">
+                <h3 class="patrol-form__section-title">
+                  <span
+                    class="patrol-form__section-accent patrol-form__section-accent--primary"
+                  ></span>
+                  Recurso y entidad
+                </h3>
+                <div class="patrol-form__grid">
+                  <div class="patrol-form__field">
+                    <label for="patrol-recurso-id" class="patrol-form__label"
+                      >Recurso operativo</label
+                    >
+                    <select
+                      id="patrol-recurso-id"
+                      [(ngModel)]="form.resourceId"
+                      (ngModelChange)="onValidateField('resourceId')"
+                      (blur)="onValidateField('resourceId')"
+                      name="recursoId"
+                      class="patrol-form__select"
+                      [class.patrol-form__select--error]="hasError('resourceId')"
+                      [attr.aria-invalid]="hasError('resourceId')"
+                      [attr.aria-describedby]="
+                        hasError('resourceId') ? 'patrol-recurso-id-error' : null
+                      "
+                    >
+                      <option value="">Seleccione un recurso</option>
+                      @for (
+                        r of modalMode === 'create' ? availableResourcesForAssign : resources;
+                        track trackByResourceId($index, r)
+                      ) {
+                        <option [value]="r.id">{{ r.identificador }}</option>
+                      }
+                    </select>
+                    @if (hasError('resourceId')) {
+                      <p
+                        id="patrol-recurso-id-error"
+                        class="patrol-form__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['resourceId'] }}
+                      </p>
+                    }
+                  </div>
+                  <div class="patrol-form__field">
+                    <label for="patrol-entidad-destino-id" class="patrol-form__label"
+                      >Entidad destino</label
+                    >
+                    <select
+                      id="patrol-entidad-destino-id"
+                      [(ngModel)]="form.targetEntityId"
+                      (ngModelChange)="onValidateField('targetEntityId')"
+                      (blur)="onValidateField('targetEntityId')"
+                      name="entidadDestinoId"
+                      class="patrol-form__select"
+                      [class.patrol-form__select--error]="hasError('targetEntityId')"
+                      [attr.aria-invalid]="hasError('targetEntityId')"
+                      [attr.aria-describedby]="
+                        hasError('targetEntityId') ? 'patrol-entidad-destino-id-error' : null
+                      "
+                    >
+                      <option value="">Seleccione entidad destino</option>
+                      @for (e of entities; track trackByEntityId($index, e)) {
+                        <option [value]="e.id">{{ e.businessName }}</option>
+                      }
+                    </select>
+                    @if (hasError('targetEntityId')) {
+                      <p
+                        id="patrol-entidad-destino-id-error"
+                        class="patrol-form__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['targetEntityId'] }}
+                      </p>
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <!-- Turno y responsable -->
+              <section class="patrol-form__section">
+                <h3 class="patrol-form__section-title">
+                  <span
+                    class="patrol-form__section-accent patrol-form__section-accent--accent"
+                  ></span>
+                  Turno y responsable
+                </h3>
+                <div class="patrol-form__grid">
+                  <div class="patrol-form__field">
+                    <label class="patrol-form__label">Turno</label>
+                    <div class="patrol-turno-group">
+                      @for (t of shifts; track t) {
+                        <button
+                          type="button"
+                          (click)="onSelectShift(t)"
+                          class="patrol-turno-btn"
+                          [class.patrol-turno-btn--active]="form.shift === t"
+                        >
+                          {{ t === 'T_DIA' ? '☀️ Día' : t === 'T_TARDE' ? '🌤 Tarde' : '🌙 Noche' }}
+                        </button>
+                      }
+                    </div>
+                    @if (hasError('shift')) {
+                      <p
+                        id="patrol-turno-error"
+                        class="patrol-form__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['shift'] }}
+                      </p>
+                    }
+                  </div>
+                  <div class="patrol-form__field">
+                    <label for="patrol-asignado-por" class="patrol-form__label">
+                      Asignado por
+                      <span class="patrol-form__label-hint">(nombre del responsable)</span>
+                    </label>
+                    <input
+                      id="patrol-asignado-por"
+                      type="text"
+                      [(ngModel)]="form.assignedBy"
+                      (ngModelChange)="onValidateField('assignedBy')"
+                      (blur)="onValidateField('assignedBy')"
+                      name="asignadoPor"
+                      maxlength="100"
+                      placeholder="Ej: Carlos Guerrero"
+                      class="patrol-form__input"
+                      [class.patrol-form__input--error]="hasError('assignedBy')"
+                      [attr.aria-invalid]="hasError('assignedBy')"
+                      [attr.aria-describedby]="
+                        hasError('assignedBy') ? 'patrol-asignado-por-error' : null
+                      "
+                    />
+                    @if (hasError('assignedBy')) {
+                      <p
+                        id="patrol-asignado-por-error"
+                        class="patrol-form__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['assignedBy'] }}
+                      </p>
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <!-- Período -->
+              <section class="patrol-form__section">
+                <h3 class="patrol-form__section-title">
+                  <span
+                    class="patrol-form__section-accent patrol-form__section-accent--teal"
+                  ></span>
+                  Período de asignación
+                </h3>
+                <div class="patrol-form__grid">
+                  <div class="patrol-form__field">
+                    <label for="patrol-fecha-inicio" class="patrol-form__label">Fecha inicio</label>
+                    <input
+                      id="patrol-fecha-inicio"
+                      type="datetime-local"
+                      [(ngModel)]="form.startDate"
+                      (ngModelChange)="onValidateDates()"
+                      (blur)="onValidateField('startDate')"
+                      name="fechaInicio"
+                      [min]="modalMode === 'create' ? minimumDateIso : ''"
+                      class="patrol-form__input"
+                      [class.patrol-form__input--error]="hasError('startDate')"
+                      [attr.aria-invalid]="hasError('startDate')"
+                      [attr.aria-describedby]="
+                        hasError('startDate') ? 'patrol-fecha-inicio-error' : null
+                      "
+                    />
+                    @if (hasError('startDate')) {
+                      <p
+                        id="patrol-fecha-inicio-error"
+                        class="patrol-form__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['startDate'] }}
+                      </p>
+                    }
+                  </div>
+                  <div class="patrol-form__field">
+                    <label for="patrol-fecha-fin" class="patrol-form__label">Fecha fin</label>
+                    <input
+                      id="patrol-fecha-fin"
+                      type="datetime-local"
+                      [(ngModel)]="form.endDate"
+                      (ngModelChange)="onValidateField('endDate')"
+                      (blur)="onValidateField('endDate')"
+                      name="fechaFin"
+                      [min]="form.startDate || minimumDateIso"
+                      class="patrol-form__input"
+                      [class.patrol-form__input--error]="hasError('endDate')"
+                      [attr.aria-invalid]="hasError('endDate')"
+                      [attr.aria-describedby]="
+                        hasError('endDate') ? 'patrol-fecha-fin-error' : null
+                      "
+                    />
+                    @if (hasError('endDate')) {
+                      <p
+                        id="patrol-fecha-fin-error"
+                        class="patrol-form__error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['endDate'] }}
+                      </p>
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <!-- Observaciones y estado -->
+              <section class="patrol-form__section patrol-form__section--last">
+                <h3 class="patrol-form__section-title">
+                  <span
+                    class="patrol-form__section-accent patrol-form__section-accent--muted"
+                  ></span>
+                  Observaciones y estado
+                </h3>
+                <div class="patrol-form__grid patrol-form__grid--3col">
+                  <div class="patrol-form__field patrol-form__field--span2">
+                    <label for="patrol-observaciones" class="patrol-form__label">
+                      Observaciones <span class="patrol-form__label-hint">(opcional)</span>
+                    </label>
+                    <textarea
+                      id="patrol-observaciones"
+                      [(ngModel)]="form.notes"
+                      name="observaciones"
+                      rows="3"
+                      maxlength="500"
+                      placeholder="Ej: Refuerzo nocturno por evento en zona céntrica"
+                      class="patrol-form__textarea"
+                    >
+                    </textarea>
+                  </div>
+                  <div class="patrol-form__field">
+                    <label for="patrol-estado" class="patrol-form__label">Estado</label>
+                    <select
+                      id="patrol-estado"
+                      [(ngModel)]="form.status"
+                      name="estado"
+                      [disabled]="modalMode === 'create'"
+                      class="patrol-form__select patrol-form__select--disabled"
+                    >
+                      <option value="ACTIVA">ACTIVA</option>
+                      <option value="FINALIZADA">FINALIZADA</option>
+                      <option value="CANCELADA">CANCELADA</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Botones form -->
+              <div class="patrol-modal__footer">
+                <button type="button" (click)="onCloseModal()" class="civic-btn civic-btn--ghost">
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  [disabled]="isSaving || !isFormValid"
+                  class="civic-btn civic-btn--primary"
+                >
+                  {{ isSaving ? 'Guardando…' : 'Guardar' }}
+                </button>
+              </div>
+            </form>
+          }
+
+          <!-- ─── MODO CREADO: enlace de tracking ───────────────────── -->
+          @if (modalMode === 'created' && newSubassignment) {
+            <div class="patrol-created">
+              <!-- Ícono de éxito -->
+              <div class="patrol-created__success-icon">✅</div>
+
+              <h3 class="patrol-created__title">¡Asignación registrada!</h3>
+              <p class="patrol-created__lead">
+                Copia el enlace de tracking y envíaselo al operario por WhatsApp. Cuando lo abra en
+                su celular, podrás ver su ubicación en tiempo real aquí.
+              </p>
+
+              <!-- Datos clave de la asignación creada -->
+              <div class="patrol-created__meta">
+                <div class="patrol-created__meta-item">
+                  <span class="patrol-created__meta-label">Recurso</span>
+                  <span class="patrol-created__meta-value">
+                    {{ getResourceIdentifier(newSubassignment.resourceId) }}
+                  </span>
+                </div>
+                <div class="patrol-created__meta-item">
+                  <span class="patrol-created__meta-label">Turno</span>
+                  <span class="patrol-created__meta-value">{{
+                    formatText(newSubassignment.shift)
+                  }}</span>
+                </div>
+                <div class="patrol-created__meta-item">
+                  <span class="patrol-created__meta-label">Estado</span>
+                  <span class="civic-badge civic-badge--success">Activa</span>
+                </div>
+              </div>
+
+              <!-- Bloque principal: enlace de tracking -->
+              <div class="patrol-created__link-block">
+                <div class="patrol-created__link-header">
+                  <span class="patrol-created__link-icon">📡</span>
+                  <p class="patrol-created__link-label">Enlace de tracking para el operario</p>
+                </div>
+
+                <!-- URL legible (recortada) -->
+                <div class="patrol-created__url-wrap">
+                  <span class="patrol-created__url">{{ newTrackingUrl }}</span>
+                </div>
+
+                <!-- Botón copiar (grande, prominente) -->
+                <button type="button" class="patrol-created__copy-btn" (click)="onCopyNewLink()">
+                  <svg
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    class="patrol-created__copy-icon"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2
+                             m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                    />
+                  </svg>
+                  Copiar enlace de tracking
+                </button>
+
+                <p class="patrol-created__hint">
+                  💬 El operario debe abrir este enlace en su celular.<br />
+                  Una vez que lo abra, el mapa de seguimiento se activará automáticamente.
+                </p>
+              </div>
+
+              <!-- Pie: acciones -->
+              <div class="patrol-modal__footer patrol-created__footer">
+                <button type="button" (click)="onCloseModal()" class="civic-btn civic-btn--ghost">
+                  Cerrar
+                </button>
+                <button
+                  type="button"
+                  (click)="onOpenView(newSubassignment)"
+                  class="civic-btn civic-btn--primary"
+                >
+                  Ver seguimiento en tiempo real →
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- ─── MODO VER ────────────────────────────────────────────── -->
+          @if (modalMode === 'view' && selected) {
+            <div class="space-y-5">
+              <section class="patrol-detail">
+                <div class="patrol-detail__top">
+                  <div>
+                    <p class="patrol-detail__eyebrow">Asignación de patrullaje</p>
+                    <h3 class="patrol-detail__resource">
+                      {{ getResourceIdentifier(selected.resourceId) }}
+                    </h3>
+                    <p class="patrol-detail__entity">
+                      {{ getEntityBusinessName(selected.targetEntityId) }}
+                    </p>
+                  </div>
+                  <div class="patrol-detail__badges">
+                    <span class="civic-badge" [ngClass]="getStatusClassName(selected.status)">
+                      {{ formatText(selected.status) }}
+                    </span>
+                    <span class="civic-badge" [ngClass]="getShiftClassName(selected.shift)">
+                      {{ formatText(selected.shift) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="patrol-detail__grid">
+                  <div class="patrol-detail__card">
+                    <p class="patrol-detail__card-label">Asignado por</p>
+                    <p class="patrol-detail__card-value">{{ selected.assignedBy || '—' }}</p>
+                  </div>
+                  <div class="patrol-detail__card">
+                    <p class="patrol-detail__card-label">Fecha inicio</p>
+                    <p class="patrol-detail__card-value">
+                      {{ formatDate(selected.startDate) }}
+                    </p>
+                  </div>
+                  <div class="patrol-detail__card">
+                    <p class="patrol-detail__card-label">Fecha fin</p>
+                    <p class="patrol-detail__card-value">
+                      {{ formatDate(selected.endDate) }}
+                    </p>
+                  </div>
+                  <div class="patrol-detail__card">
+                    <p class="patrol-detail__card-label">Creado</p>
+                    <p class="patrol-detail__card-value">
+                      {{ formatDate(selected.createdAt) }}
+                    </p>
+                  </div>
+                </div>
+
+                @if (selected.notes) {
+                  <div class="patrol-detail__obs">
+                    <p class="patrol-detail__card-label">Observaciones</p>
+                    <p class="patrol-detail__obs-text">{{ selected.notes }}</p>
+                  </div>
+                }
+              </section>
+
+              <!-- ─── SEGUIMIENTO EN TIEMPO REAL (solo ACTIVA) ────────── -->
+              @if (selected.status === 'ACTIVA') {
+                <section class="patrol-tracking">
+                  <!-- Cabecera de la sección -->
+                  <div class="patrol-tracking__header">
+                    <div class="patrol-tracking__header-left">
+                      <span class="patrol-tracking__icon">📡</span>
+                      <div>
+                        <p class="patrol-tracking__title">Seguimiento en tiempo real</p>
+                        <p class="patrol-tracking__sub">
+                          Actualizado cada 5 segundos · comparte el enlace al operario
+                        </p>
+                      </div>
+                    </div>
+
+                    <!-- Badge de actividad -->
+                    <span
+                      class="patrol-tracking__activity-badge"
+                      [class.patrol-tracking__activity-badge--green]="
+                        trackingActivityColor === 'green'
+                      "
+                      [class.patrol-tracking__activity-badge--yellow]="
+                        trackingActivityColor === 'yellow'
+                      "
+                      [class.patrol-tracking__activity-badge--red]="trackingActivityColor === 'red'"
+                    >
+                      @if (trackingActivityColor === 'green') {
+                        <span class="patrol-tracking__activity-dot"></span>
+                      }
+                      {{ trackingActivityLabel }}
+                    </span>
+                  </div>
+
+                  <!-- Cuerpo: mapa + panel lateral -->
+                  <div class="patrol-tracking__body">
+                    <!-- Mapa con marcador en tiempo real y polyline del historial -->
+                    <div class="patrol-tracking__map-wrap">
+                      @if (isLoadingTracking) {
+                        <div class="patrol-tracking__map-loading">
+                          <div class="patrol-tracking__spinner"></div>
+                          <p>Cargando historial…</p>
+                        </div>
+                      } @else {
+                        <app-osm-map
+                          class="patrol-tracking__map-wrap-app-osm-map"
+                          height="100%"
+                          [center]="trackingMapCenter"
+                          [zoom]="trackingMapZoom"
+                          [markers]="trackingMarkers"
+                          [lines]="trackingLines"
+                        />
+                      }
+                    </div>
+
+                    <!-- Panel lateral: últimas 5 posiciones -->
+                    <aside class="patrol-tracking__sidebar">
+                      <p class="patrol-tracking__sidebar-title">Últimas posiciones</p>
+
+                      @if (trackingHistory.length === 0 && !isLoadingTracking) {
+                        <p class="patrol-tracking__sidebar-empty">Sin datos aún</p>
+                      }
+
+                      @for (pos of trackingHistory.slice(0, 5); track pos.id) {
+                        <div
+                          class="patrol-tracking__pos-item"
+                          [class.patrol-tracking__pos-item--latest]="$first"
+                        >
+                          <p class="patrol-tracking__pos-time">
+                            {{ formatDate(pos.recordedAt) }}
+                          </p>
+                          <p class="patrol-tracking__pos-coords">
+                            {{ pos.lat | number: '1.5-5' }}, {{ pos.lng | number: '1.5-5' }}
+                          </p>
+                          @if (pos.accuracy != null) {
+                            <p class="patrol-tracking__pos-acc">
+                              ± {{ pos.accuracy | number: '1.0-0' }} m
+                            </p>
+                          }
+                        </div>
+                      }
+                    </aside>
+                  </div>
+                  <!-- /patrol-tracking__body -->
+
+                  <!-- Pie: botón copiar enlace -->
+                  <div class="patrol-tracking__footer">
+                    <button
+                      type="button"
+                      class="civic-btn civic-btn--secondary patrol-tracking__copy-btn"
+                      (click)="onCopyLinkTracking()"
+                    >
+                      <svg
+                        class="civic-btn__icon"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2
+                                 m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                        />
+                      </svg>
+                      Copiar enlace de tracking
+                    </button>
+                    <p class="patrol-tracking__footer-hint">
+                      Envía este enlace al operario por WhatsApp para que comparta su ubicación
+                    </p>
+                  </div>
+                </section>
+              }
+
+              <!-- Acciones rápidas -->
+              @if (canCreate && selected.status === 'ACTIVA') {
+                <div class="patrol-quick-actions">
+                  <button
+                    type="button"
+                    (click)="onChangeStatus(selected, 'FINALIZADA')"
+                    class="patrol-quick-btn patrol-quick-btn--success"
+                  >
+                    ✓ Finalizar asignación
+                  </button>
+                  <button
+                    type="button"
+                    (click)="onChangeStatus(selected, 'CANCELADA')"
+                    class="patrol-quick-btn patrol-quick-btn--danger"
+                  >
+                    ✕ Cancelar asignación
+                  </button>
+                </div>
+              }
+
+              <!-- Botones ver -->
+              <div class="patrol-modal__footer">
+                <button type="button" (click)="onCloseModal()" class="civic-btn civic-btn--ghost">
+                  Cerrar
+                </button>
+                @if (canCreate && selected.status === 'ACTIVA') {
+                  <button
+                    type="button"
+                    (click)="onOpenEditFromDetail()"
+                    class="civic-btn civic-btn--primary"
+                  >
+                    Editar
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        <!-- /patrol-modal__body -->
+      </div>
+      <!-- /patrol-modal -->
+    </div>
+    <!-- /civic-modal-backdrop -->
+  }
+</div>
+<!-- /civic-page -->

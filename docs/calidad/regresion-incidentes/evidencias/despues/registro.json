@@ -1,0 +1,22 @@
+{
+  "version": "despues",
+  "peticiones": [
+    {
+      "metodo": "POST",
+      "ruta": "/canete-seguro/api/incidents/manual",
+      "cuerpo": {
+        "severity": "ALTA",
+        "location": {
+          "lat": -13.091182558023553,
+          "lng": -76.37060165405275
+        },
+        "emergencyType": "INCENDIO",
+        "description": "Humo denso en vivienda, reportado por patrullaje."
+      }
+    }
+  ],
+  "consola": [],
+  "sseRecibido": true,
+  "modalTieneTipo": true,
+  "botonTras8s": []
+}

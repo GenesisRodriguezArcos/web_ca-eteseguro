@@ -1,0 +1,258 @@
+<div class="login">
+  <!-- Panel de marca: las líneas de emergencia y serenazgo con la ilustración del equipo -->
+  <aside class="brand" [style.--linea]="lines[activeLine()].color">
+    <header class="brand__top">
+      <a class="brand__mark" href="/login" aria-label="Cañete Seguro, inicio">
+        <span class="login__logo" aria-hidden="true">
+          <svg class="login__logo-icon" viewBox="0 0 24 24" fill="currentColor" focusable="false">
+            <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z" />
+          </svg>
+        </span>
+        <span class="brand__name">Cañete Seguro</span>
+      </a>
+      @if (caneteTime()) {
+        <p class="brand__time">Lima · {{ caneteTime() }}</p>
+      }
+    </header>
+
+    <div class="brand__intro">
+      <h2 class="brand__title login__rise" style="--i: 0">Cuatro líneas, una sola central.</h2>
+    </div>
+
+    @let active = lines[activeLine()];
+    <div class="crew" [style.--centro]="active.centro" aria-hidden="true">
+      <span class="crew__stage"></span>
+      @for (l of lines; track l.name; let i = $index) {
+        <span
+          class="crew__slot"
+          [style.--n]="i"
+          [class.crew__slot--active]="i === activeLine()"
+          (click)="onChooseLine(i)"
+        >
+          <img
+            class="crew__figure"
+            [src]="l.img"
+            [srcset]="l.srcset"
+            sizes="(max-width: 1023px) 72px, (max-height: 960px) 130px, 240px"
+            [width]="l.w"
+            [height]="l.h"
+            [style.height]="l.alto"
+            alt=""
+            fetchpriority="high"
+            decoding="async"
+          />
+        </span>
+      }
+    </div>
+
+    <div
+      class="login__lines login__rise"
+      style="--i: 3"
+      role="group"
+      aria-label="Líneas de emergencia"
+    >
+      @for (l of lines; track l.name; let i = $index) {
+        <button
+          type="button"
+          class="line"
+          [style.--c]="l.color"
+          [class.line--active]="i === activeLine()"
+          [attr.aria-pressed]="i === activeLine()"
+          (click)="onChooseLine(i)"
+        >
+          <span class="line__progress" aria-hidden="true"></span>
+          <span class="line__number">{{ l.number }}</span>
+          <span class="line__name">{{ l.name }}</span>
+        </button>
+      }
+    </div>
+
+    <p class="lines__detail" aria-live="polite">
+      <strong class="lines__highlight">{{ active.number }} · {{ active.name }}.</strong>
+      {{ active.task }}.
+    </p>
+  </aside>
+
+  <!-- Formulario -->
+  <main class="auth">
+    <div class="auth__inner">
+      <header class="auth__head login__rise" style="--i: 1">
+        <h1 class="auth__title">Ingreso a la central</h1>
+        <p class="auth__lead">Un registro para emergencias y patrullaje.</p>
+      </header>
+
+      <fieldset class="account login__rise" style="--i: 2" [disabled]="isSending()">
+        <legend class="login__label">Tipo de cuenta</legend>
+        <div class="account__grid">
+          <label class="account__option" [class.account__option--selected]="mode() === 'dni'">
+            <input
+              class="account__input"
+              type="radio"
+              name="modo"
+              value="dni"
+              [checked]="mode() === 'dni'"
+              (change)="onSelectMode('dni')"
+            />
+            <span class="account__text">
+              <strong class="account__name">Personal</strong>
+              <span class="account__hint">Municipal, con DNI</span>
+            </span>
+          </label>
+          <label class="account__option" [class.account__option--selected]="mode() === 'entidad'">
+            <input
+              class="account__input"
+              type="radio"
+              name="modo"
+              value="entidad"
+              [checked]="mode() === 'entidad'"
+              (change)="onSelectMode('entidad')"
+            />
+            <span class="account__text">
+              <strong class="account__name">Entidad</strong>
+              <span class="account__hint">Aliada, con RUC</span>
+            </span>
+          </label>
+          <label
+            class="account__option"
+            [class.account__option--selected]="mode() === 'municipalidad'"
+          >
+            <input
+              class="account__input"
+              type="radio"
+              name="modo"
+              value="municipalidad"
+              [checked]="mode() === 'municipalidad'"
+              (change)="onSelectMode('municipalidad')"
+            />
+            <span class="account__text">
+              <strong class="account__name">Municipalidad</strong>
+              <span class="account__hint">Cuenta titular, con RUC</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <form (ngSubmit)="onSend()" class="login__form" novalidate>
+        @let fieldDoc = mode() === 'dni' ? 'dni' : 'ruc';
+        <div class="field login__rise" style="--i: 3">
+          <div class="field__head">
+            <label class="login__label" for="login-documento">
+              {{
+                mode() === 'dni'
+                  ? 'Número de DNI'
+                  : mode() === 'entidad'
+                    ? 'RUC de la entidad'
+                    : 'RUC de la municipalidad'
+              }}
+            </label>
+            <span class="field__count" aria-hidden="true"
+              >{{ documentNumber().length }}/{{ docLength() }}</span
+            >
+          </div>
+          <div class="login__input" [class.login__input--error]="hasError(fieldDoc)">
+            <input
+              id="login-documento"
+              class="input__control input__control--doc"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              [attr.maxlength]="docLength()"
+              [name]="fieldDoc"
+              autocomplete="username"
+              [placeholder]="mode() === 'dni' ? '8 dígitos' : '11 dígitos'"
+              [value]="documentNumber()"
+              (input)="onUpdateDocument($any($event.target))"
+              (blur)="onLeaveDocument()"
+              [attr.aria-invalid]="hasError(fieldDoc)"
+              [attr.aria-describedby]="hasError(fieldDoc) ? 'login-documento-error' : null"
+            />
+            @if (documentNumber().length === docLength() && !hasError(fieldDoc)) {
+              <span class="input__ok material-symbols-outlined" aria-hidden="true"
+                >check_circle</span
+              >
+            }
+          </div>
+          @if (hasError(fieldDoc)) {
+            <p id="login-documento-error" class="field__message" role="alert" aria-live="assertive">
+              {{ errors[fieldDoc] }}
+            </p>
+          }
+        </div>
+
+        <div class="field login__rise" style="--i: 4">
+          <label class="login__label" for="login-password">Contraseña</label>
+          <div class="login__input" [class.login__input--error]="hasError('password')">
+            <input
+              id="login-password"
+              class="input__control"
+              [type]="shouldShowPassword() ? 'text' : 'password'"
+              [(ngModel)]="password"
+              (ngModelChange)="onValidateField('password')"
+              (blur)="onValidateField('password')"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Tu contraseña"
+              [attr.aria-invalid]="hasError('password')"
+              [attr.aria-describedby]="hasError('password') ? 'login-password-error' : null"
+            />
+            <button
+              type="button"
+              class="input__toggle"
+              (click)="onTogglePassword()"
+              [attr.aria-label]="shouldShowPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="shouldShowPassword()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">
+                {{ shouldShowPassword() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          @if (hasError('password')) {
+            <p id="login-password-error" class="field__message" role="alert" aria-live="assertive">
+              {{ errors['password'] }}
+            </p>
+          }
+        </div>
+
+        @if (errorMessage()) {
+          <div class="banner" role="alert" aria-live="assertive" animate.enter="field--reveal">
+            <span class="material-symbols-outlined" aria-hidden="true">error</span>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <button type="submit" class="submit login__rise" style="--i: 5" [disabled]="isSending()">
+          @if (isSending()) {
+            <svg class="submit__spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle
+                cx="12"
+                cy="12"
+                r="10"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-opacity="0.25"
+              />
+              <path
+                d="M12 2a10 10 0 0110 10"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+            </svg>
+            Validando…
+          } @else {
+            Ingresar al panel
+            <span class="submit__arrow material-symbols-outlined" aria-hidden="true"
+              >arrow_forward</span
+            >
+          }
+        </button>
+      </form>
+    </div>
+
+    <footer class="auth__footer">
+      <span>© 2026 Municipalidad Provincial de Cañete</span>
+      <span>Gerencia de Seguridad Ciudadana</span>
+    </footer>
+  </main>
+</div>

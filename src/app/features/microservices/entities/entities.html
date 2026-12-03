@@ -1,0 +1,1826 @@
+<div class="civic-page">
+  <!-- ══ HEADER ═════════════════════════════════════════════════════════════ -->
+  <header class="entities-header">
+    <div class="entities-header__left">
+      <div class="entities-header__icon-wrap">
+        <svg class="entities-header__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.8"
+            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5
+                   M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+          />
+        </svg>
+      </div>
+      <div>
+        <p class="entities-header__eyebrow">Gestión de organizaciones del sistema</p>
+        <h1 class="entities-header__title">Entidades Operativas</h1>
+        <p class="entities-header__lead">
+          Entidades autorizadas para desplegar recursos sobre el terreno
+        </p>
+      </div>
+    </div>
+
+    <div class="entities-header__actions">
+      @if (canExport) {
+        <button
+          type="button"
+          (click)="onExportExcel()"
+          [disabled]="isLoading || isExporting || filteredEntities.length === 0"
+          class="civic-btn civic-btn--secondary"
+        >
+          @if (!isExporting) {
+            <svg class="civic-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+              />
+            </svg>
+          }
+          @if (isExporting) {
+            <svg
+              class="civic-btn__icon animate-spin"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          }
+          {{ isExporting ? 'Generando…' : 'Excel' }}
+        </button>
+      }
+      @if (canExport) {
+        <button
+          type="button"
+          (click)="onExportPdf()"
+          [disabled]="isLoading || isExporting || filteredEntities.length === 0"
+          class="civic-btn civic-btn--secondary"
+        >
+          @if (!isExporting) {
+            <svg class="civic-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414
+                   A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+              />
+            </svg>
+          }
+          @if (isExporting) {
+            <svg
+              class="civic-btn__icon animate-spin"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
+            </svg>
+          }
+          {{ isExporting ? 'Generando…' : 'PDF' }}
+        </button>
+      }
+      @if (canCreate) {
+        <button type="button" (click)="onOpenCreate()" class="civic-btn civic-btn--primary">
+          <svg class="civic-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2.5"
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
+          Nueva entidad
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- ══ KPI CARDS ══════════════════════════════════════════════════════════ -->
+  <section class="entities-kpi-grid">
+    <button
+      type="button"
+      class="entities-kpi entities-kpi--neutral"
+      [class.entities-kpi--active-filter]="statusFilter === 'TODOS'"
+      [attr.aria-pressed]="statusFilter === 'TODOS'"
+      [attr.aria-label]="'Mostrar todas las entidades (' + entities.length + ')'"
+      (click)="onSelectFilter('TODOS')"
+    >
+      <div class="entities-kpi__icon-wrap entities-kpi__icon-wrap--slate">
+        <svg
+          class="entities-kpi__icon"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 6h16M4 10h16M4 14h16M4 18h16"
+          />
+        </svg>
+      </div>
+      <div class="entities-kpi__body">
+        <p class="entities-kpi__label">Total</p>
+        <p class="entities-kpi__value">{{ entities.length }}</p>
+        <p class="entities-kpi__sub entities-kpi__sub--success">
+          {{ countByStatus('ACTIVO') }} activas
+        </p>
+      </div>
+    </button>
+
+    <button
+      type="button"
+      class="entities-kpi entities-kpi--success"
+      [class.entities-kpi--active-filter]="statusFilter === 'ACTIVO'"
+      [attr.aria-pressed]="statusFilter === 'ACTIVO'"
+      [attr.aria-label]="'Filtrar entidades activas (' + countByStatus('ACTIVO') + ')'"
+      (click)="onSelectFilter('ACTIVO')"
+    >
+      <div class="entities-kpi__icon-wrap entities-kpi__icon-wrap--success">
+        <svg
+          class="entities-kpi__icon"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M5 13l4 4L19 7"
+          />
+        </svg>
+      </div>
+      <div class="entities-kpi__body">
+        <p class="entities-kpi__label entities-kpi__label--success">Activas</p>
+        <p class="entities-kpi__value entities-kpi__value--success">
+          {{ countByStatus('ACTIVO') }}
+        </p>
+        <p class="entities-kpi__sub">
+          {{
+            entities.length
+              ? ((countByStatus('ACTIVO') * 100) / entities.length | number: '1.0-0')
+              : 0
+          }}% del total
+        </p>
+      </div>
+    </button>
+
+    <button
+      type="button"
+      class="entities-kpi entities-kpi--alert"
+      [class.entities-kpi--active-filter]="statusFilter === 'INACTIVO'"
+      [attr.aria-pressed]="statusFilter === 'INACTIVO'"
+      [attr.aria-label]="'Filtrar entidades inactivas (' + countByStatus('INACTIVO') + ')'"
+      (click)="onSelectFilter('INACTIVO')"
+    >
+      <div class="entities-kpi__icon-wrap entities-kpi__icon-wrap--alert">
+        <svg
+          class="entities-kpi__icon"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M6 18L18 6M6 6l12 12"
+          />
+        </svg>
+      </div>
+      <div class="entities-kpi__body">
+        <p class="entities-kpi__label entities-kpi__label--alert">Inactivas</p>
+        <p class="entities-kpi__value entities-kpi__value--alert">
+          {{ countByStatus('INACTIVO') }}
+        </p>
+        <p class="entities-kpi__sub">
+          {{
+            entities.length
+              ? ((countByStatus('INACTIVO') * 100) / entities.length | number: '1.0-0')
+              : 0
+          }}% del total
+        </p>
+      </div>
+    </button>
+  </section>
+
+  <!-- ══ BUSCADOR Y FILTROS ═════════════════════════════════════════════════ -->
+  <section class="entities-toolbar">
+    <div class="entities-search">
+      <svg
+        class="entities-search__icon"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+        />
+      </svg>
+      <input
+        type="text"
+        [(ngModel)]="search"
+        (ngModelChange)="onApplyFilters()"
+        placeholder="Buscar por RUC, razón social, tipo, teléfono o correo..."
+        class="entities-search__input"
+      />
+    </div>
+
+    <div class="entities-filters">
+      @for (filter of filters; track filter) {
+        <button
+          type="button"
+          (click)="onSelectFilter(filter.value)"
+          class="civic-pill"
+          [class.civic-pill--active]="statusFilter === filter.value"
+        >
+          {{ filter.label }}
+        </button>
+      }
+      @if (municipalityFilter) {
+        <button type="button" class="civic-chip" (click)="onRemoveMunicipalityFilter()">
+          <span class="civic-chip__label">{{
+            getMunicipalityName(municipalityFilter) || 'Municipalidad seleccionada'
+          }}</span>
+          <span aria-hidden="true">✕</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- CARGANDO / ERROR -->
+  @if (isLoading) {
+    <div class="civic-card civic-loading">
+      <div class="civic-loading__spinner" aria-hidden="true"></div>
+      <p class="text-sm text-civic-text-muted">Cargando entidades…</p>
+    </div>
+  }
+
+  @if (!isLoading && loadError) {
+    <div class="civic-card civic-empty">
+      <svg
+        class="civic-empty__icon"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+        />
+      </svg>
+      <p class="civic-empty__title">Error al cargar</p>
+      <p class="civic-empty__text" role="alert">{{ loadError }}</p>
+      <button
+        type="button"
+        class="civic-btn civic-btn--secondary civic-btn--sm mt-3"
+        (click)="onLoadData()"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- ══ TARJETAS DE ENTIDADES ═════════════════════════════════════════════ -->
+  @if (!isLoading && !loadError) {
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+      @for (entityItem of filteredEntities; track trackByEntityId($index, entityItem)) {
+        <article class="entities-card">
+          <!-- HEADER CARD -->
+          <div class="entities-card__header">
+            <div class="entities-card__header-content">
+              <!-- TIPO Y ESTADO -->
+              <div class="flex items-center justify-between mb-3">
+                <span [ngClass]="getTypeClassName(entityItem.entityType)" class="civic-badge">
+                  {{ formatText(entityItem.entityType) }}
+                </span>
+                <button
+                  type="button"
+                  (click)="onChangeStatus(entityItem)"
+                  [disabled]="!canEdit(entityItem)"
+                  [attr.title]="
+                    canEdit(entityItem)
+                      ? entityItem.status === 'ACTIVO'
+                        ? 'Desactivar entidad'
+                        : 'Reactivar entidad'
+                      : 'Solo el ADMIN puede cambiar el estado.'
+                  "
+                  [ngClass]="{
+                    'civic-badge civic-badge--success': entityItem.status === 'ACTIVO',
+                    'civic-badge civic-badge--alert': entityItem.status !== 'ACTIVO'
+                  }"
+                  [class.opacity-60]="!canEdit(entityItem)"
+                  [class.cursor-not-allowed]="!canEdit(entityItem)"
+                >
+                  <span
+                    class="w-2 h-2 rounded-full inline-block mr-1"
+                    [ngClass]="{
+                      'bg-green-400': entityItem.status === 'ACTIVO',
+                      'bg-red-400': entityItem.status !== 'ACTIVO'
+                    }"
+                  >
+                  </span>
+                  {{ entityItem.status }}
+                </button>
+              </div>
+              <!-- NOMBRE -->
+              <h2 class="entities-card__title">
+                {{ entityItem.businessName }}
+              </h2>
+              <p class="entities-card__ruc">
+                RUC · <span class="font-semibold">{{ entityItem.ruc }}</span>
+              </p>
+            </div>
+          </div>
+          <!-- BODY CARD -->
+          <div class="entities-card__body">
+            <!-- CONTACTO -->
+            <div class="entities-card__info-grid">
+              <div class="entities-card__info-item">
+                <svg
+                  class="entities-card__info-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                </svg>
+                <span>{{ getAddress(entityItem) }}</span>
+              </div>
+              <div class="entities-card__info-item">
+                <svg
+                  class="entities-card__info-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 5a2 2 0 012-2h3.28a1 1 0 01.95.684l1.1 3.3a1 1 0 01-.21.99L8.6 9.5a11.05 11.05 0 005.9 5.9l1.53-1.53a1 1 0 01.99-.21l3.3 1.1a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.72 21 3 14.28 3 6V5z"
+                  />
+                </svg>
+                <span>{{ getPhone(entityItem) }}</span>
+              </div>
+              <div class="entities-card__info-item">
+                <svg
+                  class="entities-card__info-icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8m-18 8h18a2 2 0 002-2V8a2 2 0 00-2-2H3a2 2 0 00-2 2v6a2 2 0 002 2z"
+                  />
+                </svg>
+                <span>{{ getEmail(entityItem) }}</span>
+              </div>
+            </div>
+          </div>
+          <!-- FOOTER CARD -->
+          <div class="entities-card__footer">
+            <div class="entities-card__resource-badge">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 17v-6h13v6M9 17H5a2 2 0 01-2-2V7a2 2 0 012-2h11a2 2 0 012 2v4M9 17h13"
+                />
+              </svg>
+              <span class="text-xs uppercase font-semibold">Recursos</span>
+              <span
+                class="entities-card__resource-count"
+                [class.entities-card__resource-count--active]="getEntityResources(entityItem) > 0"
+                [class.entities-card__resource-count--empty]="getEntityResources(entityItem) === 0"
+                [title]="
+                  getEntityResources(entityItem) === 0
+                    ? 'Sin recursos asignados'
+                    : getEntityResources(entityItem) + ' recursos en terreno'
+                "
+              >
+                {{ getEntityResources(entityItem) }}
+              </span>
+            </div>
+            <div class="entities-card__actions">
+              <!-- Botón Eliminar/Reactivar -->
+              @if (canEdit(entityItem)) {
+                <button
+                  type="button"
+                  (click)="onChangeStatus(entityItem)"
+                  [title]="
+                    entityItem.status === 'ACTIVO' ? 'Desactivar entidad' : 'Reactivar entidad'
+                  "
+                  class="civic-btn civic-btn--sm"
+                  [class.civic-btn--danger]="entityItem.status === 'ACTIVO'"
+                  [class.civic-btn--success]="entityItem.status !== 'ACTIVO'"
+                >
+                  {{ entityItem.status === 'ACTIVO' ? 'Eliminar' : 'Reactivar' }}
+                </button>
+              }
+              <!-- Botón Editar -->
+              @if (entityItem.status === 'ACTIVO' && canEdit(entityItem)) {
+                <button
+                  type="button"
+                  (click)="onOpenDirectEdit(entityItem)"
+                  title="Editar entidad"
+                  class="civic-btn civic-btn--sm civic-btn--primary"
+                >
+                  <svg
+                    class="w-3.5 h-3.5 civic-btn__icon"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                    />
+                  </svg>
+                  Editar
+                </button>
+              }
+              <!-- Botón Ver -->
+              <button
+                type="button"
+                (click)="onOpenView(entityItem)"
+                title="Ver detalles"
+                class="civic-btn civic-btn--sm civic-btn--secondary"
+              >
+                <svg
+                  class="w-3.5 h-3.5 civic-btn__icon"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                  />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                  />
+                </svg>
+                Ver
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+      @if (filteredEntities.length === 0) {
+        <div class="xl:col-span-2 civic-empty">
+          <p class="civic-empty__title">Sin resultados</p>
+          <p class="civic-empty__text">No se encontraron entidades con los filtros actuales.</p>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ══ MODAL ══════════════════════════════════════════════════════════════ -->
+  @if (isModalOpen) {
+    <div
+      class="civic-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="entity-modal-title"
+      appDialog
+      [shouldCloseOnBackdrop]="false"
+      (dialogClose)="onCloseModal()"
+    >
+      <div class="entities-modal">
+        <!-- HEADER MODAL -->
+        <div class="entities-modal__header">
+          <div class="entities-modal__header-inner">
+            <div class="entities-modal__header-icon">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5
+                       M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                />
+              </svg>
+            </div>
+            <div>
+              <h2 id="entity-modal-title" class="entities-modal__title">
+                @if (modalMode === 'create') {
+                  <span>Nueva Entidad</span>
+                }
+                @if (modalMode === 'view') {
+                  <span>Detalle de Entidad</span>
+                }
+                @if (modalMode === 'edit') {
+                  <span>Editar Entidad</span>
+                }
+              </h2>
+              <p class="entities-modal__subtitle">
+                Gestión de organizaciones operativas autorizadas
+              </p>
+            </div>
+          </div>
+          <button
+            aria-label="Cerrar"
+            type="button"
+            (click)="onCloseModal()"
+            class="entities-modal__close"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="entities-modal__body">
+          <!-- VER -->
+          @if (modalMode === 'view' && selectedEntity) {
+            <div class="space-y-5">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Rol ID -->
+                <div>
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-sky-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1721 9z"
+                      />
+                    </svg>
+                    Rol ID
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900 font-semibold"
+                  >
+                    @if (selectedEntity.roleId === '660000000000000000000003') {
+                      OPERADOR DE ENTIDAD
+                    } @else {
+                      {{ selectedEntity.roleId }}
+                    }
+                  </div>
+                </div>
+                <!-- RUC -->
+                <div>
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-sky-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                    RUC
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900 font-semibold font-mono"
+                  >
+                    {{ selectedEntity.ruc }}
+                  </div>
+                </div>
+                <!-- Razón Social -->
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-sky-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                      />
+                    </svg>
+                    Razón Social
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900 font-semibold"
+                  >
+                    {{ selectedEntity.businessName }}
+                  </div>
+                </div>
+                <!-- Tipo Entidad -->
+                <div>
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-purple-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                      />
+                    </svg>
+                    Tipo Entidad
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900 font-semibold"
+                  >
+                    {{ formatText(selectedEntity.entityType) }}
+                  </div>
+                </div>
+                <!-- Estado -->
+                <div>
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-emerald-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    Estado
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center"
+                  >
+                    <span
+                      class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold"
+                      [ngClass]="{
+                        'bg-emerald-100 text-emerald-700': selectedEntity.status === 'ACTIVO',
+                        'bg-red-100 text-red-700': selectedEntity.status !== 'ACTIVO'
+                      }"
+                    >
+                      <span
+                        class="w-2 h-2 rounded-full"
+                        [ngClass]="{
+                          'bg-emerald-500': selectedEntity.status === 'ACTIVO',
+                          'bg-red-500': selectedEntity.status !== 'ACTIVO'
+                        }"
+                      >
+                      </span>
+                      {{ selectedEntity.status }}
+                    </span>
+                  </div>
+                </div>
+                <!-- Recursos en terreno -->
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-sky-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 17v-6h13v6M9 17H5a2 2 0 01-2-2V7a2 2 0 012-2h11a2 2 0 012 2v4M9 17h13"
+                      />
+                    </svg>
+                    Recursos Operativos en Terreno
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-sky-50 flex items-center"
+                  >
+                    <span class="text-3xl font-black text-sky-700">
+                      {{ getEntityResources(selectedEntity) }}
+                    </span>
+                    <span class="ml-3 text-sm text-slate-600">recursos desplegados</span>
+                  </div>
+                </div>
+                <!-- Tipos de Emergencia Atendibles -->
+                @if (
+                  selectedEntity.handledEmergencyTypes &&
+                  selectedEntity.handledEmergencyTypes.length > 0
+                ) {
+                  <div class="md:col-span-2">
+                    <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-3">
+                      <svg
+                        class="w-6 h-6 text-red-500"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          stroke-width="2"
+                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                        />
+                      </svg>
+                      <span class="text-lg">Tipos de Emergencia Atendibles</span>
+                    </label>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      @for (typeItem of selectedEntity.handledEmergencyTypes; track typeItem) {
+                        <div
+                          class="flex items-center gap-2 p-3 rounded-xl border-2 bg-red-50 border-red-300"
+                        >
+                          <svg
+                            class="w-5 h-5 text-red-700"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              stroke-width="2"
+                              d="M5 13l4 4L19 7"
+                            />
+                          </svg>
+                          <span class="text-xs font-semibold text-red-700">
+                            {{ formatEmergencyType(typeItem) }}
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+                <!-- Datos de Contacto -->
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-3">
+                    <svg
+                      class="w-6 h-6 text-blue-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                      />
+                    </svg>
+                    <span class="text-lg">Datos de Contacto</span>
+                  </label>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Teléfono -->
+                    <div>
+                      <label
+                        class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-2"
+                      >
+                        <svg
+                          class="w-4 h-4 text-green-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M3 5a2 2 0 012-2h3.28a1 1 0 01.95.684l1.1 3.3a1 1 0 01-.21.99L8.6 9.5a11.05 11.05 0 005.9 5.9l1.53-1.53a1 1 0 01.99-.21l3.3 1.1a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.72 21 3 14.28 3 6V5z"
+                          />
+                        </svg>
+                        📱 Teléfono / Celular
+                      </label>
+                      <div
+                        class="h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900 font-semibold"
+                      >
+                        {{ getPhone(selectedEntity) }}
+                      </div>
+                    </div>
+                    <!-- Email -->
+                    <div>
+                      <label
+                        class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-2"
+                      >
+                        <svg
+                          class="w-4 h-4 text-blue-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"
+                          />
+                        </svg>
+                        📧 Correo Electrónico
+                      </label>
+                      <div
+                        class="h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900 font-semibold break-all"
+                      >
+                        {{ getEmail(selectedEntity) }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <!-- Ubicación Base con Mapa -->
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-3">
+                    <svg
+                      class="w-6 h-6 text-emerald-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                    <span class="text-lg">Ubicación Base</span>
+                  </label>
+                  <!-- Dirección -->
+                  <div class="mb-3">
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">
+                      📍 Dirección
+                    </label>
+                    <div
+                      class="h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900"
+                    >
+                      {{ getAddress(selectedEntity) }}
+                    </div>
+                  </div>
+                  <!-- ✅ NUEVO: Campos geográficos en modo VER -->
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-2">
+                        🏘️ Distrito
+                      </label>
+                      <div
+                        class="h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900"
+                      >
+                        {{ selectedEntity.baseLocation?.['distrito'] || '-' }}
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-2">
+                        🏙️ Provincia
+                      </label>
+                      <div
+                        class="h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900"
+                      >
+                        {{ selectedEntity.baseLocation?.['provincia'] || '-' }}
+                      </div>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-2">
+                        🗺️ Departamento
+                      </label>
+                      <div
+                        class="h-12 px-4 rounded-xl border border-slate-300 bg-slate-50 flex items-center text-slate-900"
+                      >
+                        {{ selectedEntity.baseLocation?.['departamento'] || '-' }}
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Mapa Google Maps (solo lectura) -->
+                  @if (isBrowser) {
+                    <div
+                      class="relative rounded-xl overflow-hidden border-2 border-slate-300 shadow-lg"
+                    >
+                      <app-osm-map
+                        height="350px"
+                        [center]="mapCenter"
+                        [zoom]="15"
+                        [isInteractive]="false"
+                        [markers]="
+                          mapMarkerPosition
+                            ? [
+                                {
+                                  lat: mapMarkerPosition.lat,
+                                  lng: mapMarkerPosition.lng,
+                                  title: 'Ubicación de la entidad'
+                                }
+                              ]
+                            : []
+                        "
+                      />
+                      <div
+                        class="absolute top-3 left-3 bg-white px-3 py-2 rounded-lg shadow-md text-xs font-semibold text-slate-700"
+                      >
+                        <span class="text-emerald-700">📍 Ubicación registrada</span> (solo lectura)
+                      </div>
+                    </div>
+                  }
+                  <!-- Coordenadas -->
+                  @if (selectedCoordinates && isBrowser) {
+                    <div class="mt-3 p-3 bg-emerald-50 rounded-xl border border-emerald-200">
+                      <div class="flex items-center gap-4 text-sm font-mono text-emerald-800">
+                        <span class="font-bold">📌 Lat:</span>
+                        <span>{{ selectedCoordinates.lat | number: '1.6-6' }}</span>
+                        <span class="font-bold ml-4">Lng:</span>
+                        <span>{{ selectedCoordinates.lng | number: '1.6-6' }}</span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+              <div class="flex justify-end gap-3 pt-5 border-t border-slate-200">
+                <button
+                  type="button"
+                  (click)="onCloseModal()"
+                  class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 transition"
+                >
+                  Cerrar
+                </button>
+              </div>
+            </div>
+          }
+          <!-- CREAR / EDITAR -->
+          @if (modalMode === 'create' || modalMode === 'edit') {
+            <form class="space-y-5" (ngSubmit)="onSaveEntity()">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-sky-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"
+                      />
+                    </svg>
+                    Rol encargado de gestionar dicha entidad
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-100 flex items-center text-slate-600 font-semibold cursor-not-allowed"
+                  >
+                    OPERADOR DE ENTIDAD
+                  </div>
+                </div>
+                <div>
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    <svg
+                      class="w-5 h-5 text-emerald-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    Estado
+                  </label>
+                  <div
+                    class="w-full h-12 px-4 rounded-xl border border-slate-300 bg-slate-100 flex items-center text-emerald-700 font-bold cursor-not-allowed"
+                  >
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></span>
+                    ACTIVO
+                  </div>
+                </div>
+                <div>
+                  <label
+                    for="entity-ruc-prefijo"
+                    class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+                  >
+                    <svg
+                      class="w-5 h-5 text-sky-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                    RUC
+                    <span class="text-xs text-slate-600 font-normal"
+                      >(selecciona 20 o 10 + 9 dígitos)</span
+                    >
+                  </label>
+                  <!-- Selector de prefijo (20 o 10) + 9 dígitos editables -->
+                  <div
+                    class="flex items-stretch rounded-xl border overflow-hidden transition-all"
+                    [ngClass]="
+                      hasError('ruc')
+                        ? 'border-red-300 ring-2 ring-red-200'
+                        : 'border-slate-300 focus-within:ring-2 focus-within:ring-orange-300 focus-within:border-orange-400'
+                    "
+                  >
+                    <!-- Selector del prefijo -->
+                    <select
+                      id="entity-ruc-prefijo"
+                      [(ngModel)]="rucPrefix"
+                      (ngModelChange)="onRucPrefixChange($event)"
+                      name="rucPrefijo"
+                      class="px-3 bg-slate-200 text-slate-700 font-black font-mono border-r border-slate-300 text-base shrink-0 cursor-pointer"
+                    >
+                      <option value="20">20</option>
+                      <option value="10">10</option>
+                    </select>
+                    <!-- Input para los 9 dígitos restantes -->
+                    <input
+                      type="text"
+                      inputmode="numeric"
+                      [ngModel]="rucSuffix"
+                      (ngModelChange)="onRucSuffixChange($event)"
+                      (blur)="onValidateField('ruc')"
+                      name="rucSufijo"
+                      maxlength="9"
+                      placeholder="123456789"
+                      class="flex-1 h-12 px-4 bg-transparent font-mono tracking-widest text-slate-700"
+                      [attr.aria-invalid]="hasError('ruc')"
+                      [attr.aria-describedby]="hasError('ruc') ? 'entity-ruc-error' : null"
+                    />
+                  </div>
+                  <p class="mt-1 text-xs text-slate-600">
+                    💡 Persona Jurídica (empresa): <strong>20</strong> | Persona Natural:
+                    <strong>10</strong>
+                  </p>
+                  @if (hasError('ruc')) {
+                    <p
+                      id="entity-ruc-error"
+                      class="mt-1.5 text-xs text-red-700 font-semibold"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['ruc'] }}
+                    </p>
+                  }
+                </div>
+                <div>
+                  <label
+                    for="entity-tipo-entidad"
+                    class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+                  >
+                    <svg
+                      class="w-5 h-5 text-purple-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                      />
+                    </svg>
+                    Tipo Entidad
+                  </label>
+                  <select
+                    id="entity-tipo-entidad"
+                    [(ngModel)]="entityForm.entityType"
+                    (ngModelChange)="onValidateField('entityType')"
+                    (blur)="onValidateField('entityType')"
+                    name="tipoEntidad"
+                    class="w-full h-12 px-4 rounded-xl border focus:ring-2 transition-all"
+                    [ngClass]="
+                      hasError('entityType')
+                        ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                        : 'border-slate-300 focus:ring-orange-300'
+                    "
+                    [attr.aria-invalid]="hasError('entityType')"
+                    [attr.aria-describedby]="
+                      hasError('entityType') ? 'entity-tipo-entidad-error' : null
+                    "
+                  >
+                    <option value="">Seleccionar</option>
+                    <option value="SALUD">🏥 SALUD</option>
+                    <option value="SEGURIDAD">🛡️ SEGURIDAD</option>
+                    <option value="BOMBEROS">🚒 BOMBEROS</option>
+                  </select>
+                  @if (hasError('entityType')) {
+                    <p
+                      id="entity-tipo-entidad-error"
+                      class="mt-1.5 text-xs text-red-700 font-semibold"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['entityType'] }}
+                    </p>
+                  }
+                </div>
+                @if (isAdmin && !entityForm.id) {
+                  <div>
+                    <label
+                      class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+                      for="ent-municipalidad"
+                    >
+                      Municipalidad
+                    </label>
+                    <select
+                      id="ent-municipalidad"
+                      [(ngModel)]="entityForm.municipalityId"
+                      (ngModelChange)="onValidateField('municipalityId')"
+                      (blur)="onValidateField('municipalityId')"
+                      name="municipalidadId"
+                      class="w-full h-12 px-4 rounded-xl border focus:ring-2 transition-all"
+                      [ngClass]="
+                        hasError('municipalityId')
+                          ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                          : 'border-slate-300 focus:ring-orange-300'
+                      "
+                      [attr.aria-invalid]="hasError('municipalityId')"
+                      [attr.aria-describedby]="
+                        hasError('municipalityId') ? 'entity-municipalidad-id-error' : null
+                      "
+                    >
+                      <option [ngValue]="null">Seleccionar</option>
+                      @for (m of municipalities; track m) {
+                        <option [ngValue]="m.id">{{ m.businessName }}</option>
+                      }
+                    </select>
+                    @if (hasError('municipalityId')) {
+                      <p
+                        id="entity-municipalidad-id-error"
+                        class="mt-1.5 text-xs text-red-700 font-semibold"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ errors['municipalityId'] }}
+                      </p>
+                    }
+                  </div>
+                }
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                    Distrito donde opera (UBIGEO INEI)
+                    @if (entityForm.ubigeo) {
+                      <span class="font-mono text-xs text-slate-600">{{ entityForm.ubigeo }}</span>
+                    }
+                  </label>
+                  <app-cascading-select
+                    [levels]="ubigeoLevels"
+                    [isDisabled]="isAdmin && !entityForm.id && !entityForm.municipalityId"
+                    [isInvalid]="hasError('ubigeo')"
+                    [selectClass]="
+                      'w-full h-12 px-4 rounded-xl border focus:ring-2 transition-all ' +
+                      (hasError('ubigeo')
+                        ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                        : 'border-slate-300 focus:ring-orange-300')
+                    "
+                    (levelChange)="onUbigeoLevelChange($event)"
+                    aria-describedby="entity-ubigeo-error"
+                  />
+                  @if (hasError('ubigeo')) {
+                    <p
+                      id="entity-ubigeo-error"
+                      class="mt-1.5 text-xs text-red-700 font-semibold"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['ubigeo'] }}
+                    </p>
+                  }
+                  @if (
+                    !hasError('ubigeo') && isAdmin && !entityForm.id && !entityForm.municipalityId
+                  ) {
+                    <p class="mt-1.5 text-xs text-slate-600">Primero elige la municipalidad.</p>
+                  }
+                </div>
+                <div class="md:col-span-2">
+                  <label
+                    for="entity-razon-social"
+                    class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+                  >
+                    <svg
+                      class="w-5 h-5 text-sky-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                      />
+                    </svg>
+                    Razón Social
+                  </label>
+                  <input
+                    id="entity-razon-social"
+                    type="text"
+                    [(ngModel)]="entityForm.businessName"
+                    (ngModelChange)="onValidateField('businessName')"
+                    (blur)="onValidateField('businessName')"
+                    name="razonSocial"
+                    maxlength="200"
+                    placeholder="Nombre legal de la entidad"
+                    class="w-full h-12 px-4 rounded-xl border focus:ring-2 transition-all"
+                    [ngClass]="
+                      hasError('businessName')
+                        ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                        : 'border-slate-300 focus:ring-orange-300'
+                    "
+                    [attr.aria-invalid]="hasError('businessName')"
+                    [attr.aria-describedby]="
+                      hasError('businessName') ? 'entity-razon-social-error' : null
+                    "
+                  />
+                  @if (hasError('businessName')) {
+                    <p
+                      id="entity-razon-social-error"
+                      class="mt-1.5 text-xs text-red-700 font-semibold"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['businessName'] }}
+                    </p>
+                  }
+                </div>
+                <!-- Tipos de Emergencia Atendibles -->
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-3">
+                    <svg
+                      class="w-6 h-6 text-red-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                      />
+                    </svg>
+                    <span class="text-lg">Tipos de Emergencia Atendibles</span>
+                    <span class="text-xs text-slate-600 font-normal">(automatico)</span>
+                  </label>
+                  <div class="flex flex-wrap gap-2">
+                    @for (typeItem of assignedEmergencyTypes; track typeItem) {
+                      <span
+                        class="px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold"
+                        >{{ formatEmergencyType(typeItem) }}</span
+                      >
+                    }
+                    @if (assignedEmergencyTypes.length === 0) {
+                      <span class="text-xs text-slate-600"
+                        >Selecciona un tipo de entidad para ver los tipos de emergencia que
+                        atendera.</span
+                      >
+                    }
+                  </div>
+                  <p class="mt-2 text-xs text-slate-600">
+                    Se asignan automaticamente segun el tipo de entidad.
+                  </p>
+                </div>
+                <div>
+                  <label
+                    for="entity-password"
+                    class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+                  >
+                    <svg
+                      class="w-5 h-5 text-amber-700"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                      />
+                    </svg>
+                    Password
+                    <span class="text-xs text-slate-600 font-normal">
+                      {{ modalMode === 'create' ? '(obligatoria)' : '(opcional)' }}
+                    </span>
+                  </label>
+                  <div class="relative">
+                    <div
+                      class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
+                    >
+                      <span class="text-amber-700">🔒</span>
+                    </div>
+                    <input
+                      id="entity-password"
+                      type="password"
+                      [(ngModel)]="entityForm.password"
+                      (ngModelChange)="onValidateField('password')"
+                      (blur)="onValidateField('password')"
+                      name="password"
+                      autocomplete="new-password"
+                      [placeholder]="
+                        modalMode === 'create'
+                          ? 'Mínimo 8 caracteres, letra y número'
+                          : 'Solo si deseas cambiarla'
+                      "
+                      class="w-full h-12 pl-12 pr-4 rounded-xl border focus:ring-2 transition-all"
+                      [ngClass]="
+                        hasError('password')
+                          ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                          : 'border-slate-300 focus:ring-sky-300'
+                      "
+                      [attr.aria-invalid]="hasError('password')"
+                      [attr.aria-describedby]="
+                        hasError('password') ? 'entity-password-error' : null
+                      "
+                    />
+                  </div>
+                  @if (hasError('password')) {
+                    <p
+                      id="entity-password-error"
+                      class="mt-1.5 text-xs text-red-700 font-semibold"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['password'] }}
+                    </p>
+                  }
+                </div>
+                <div>
+                  <label
+                    for="entity-pin-seguridad"
+                    class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+                  >
+                    <svg
+                      class="w-5 h-5 text-indigo-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"
+                      />
+                    </svg>
+                    PIN Seguridad
+                    <span class="text-xs text-slate-600 font-normal">
+                      {{ modalMode === 'create' ? '(4-6 dígitos)' : '(opcional)' }}
+                    </span>
+                  </label>
+                  <div class="relative">
+                    <div
+                      class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
+                    >
+                      <span class="text-indigo-600">🔢</span>
+                    </div>
+                    <input
+                      id="entity-pin-seguridad"
+                      type="password"
+                      inputmode="numeric"
+                      [(ngModel)]="entityForm.securityPin"
+                      (ngModelChange)="onValidateField('securityPin')"
+                      (blur)="onValidateField('securityPin')"
+                      name="pinSeguridad"
+                      maxlength="6"
+                      [placeholder]="
+                        modalMode === 'create' ? '4 a 6 dígitos' : 'Solo si deseas cambiarlo'
+                      "
+                      class="w-full h-12 pl-12 pr-4 rounded-xl border focus:ring-2 font-mono transition-all"
+                      [ngClass]="
+                        hasError('securityPin')
+                          ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                          : 'border-slate-300 focus:ring-sky-300'
+                      "
+                      [attr.aria-invalid]="hasError('securityPin')"
+                      [attr.aria-describedby]="
+                        hasError('securityPin') ? 'entity-pin-seguridad-error' : null
+                      "
+                    />
+                  </div>
+                  @if (hasError('securityPin')) {
+                    <p
+                      id="entity-pin-seguridad-error"
+                      class="mt-1.5 text-xs text-red-700 font-semibold"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['securityPin'] }}
+                    </p>
+                  }
+                </div>
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-3">
+                    <svg
+                      class="w-6 h-6 text-emerald-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                      />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                      />
+                    </svg>
+                    <span class="text-lg">Ubicación Base</span>
+                  </label>
+                  <!-- Campo de dirección con búsqueda -->
+                  <div class="mb-3">
+                    <label
+                      for="entity-contacto-direccion"
+                      class="block text-xs font-semibold text-slate-600 mb-2"
+                    >
+                      📍 Dirección
+                    </label>
+                    <div class="flex gap-2">
+                      <input
+                        id="entity-contacto-direccion"
+                        type="text"
+                        [(ngModel)]="contactAddress"
+                        (blur)="onValidateField('baseLocation')"
+                        [attr.aria-invalid]="hasError('baseLocation')"
+                        [attr.aria-describedby]="
+                          hasError('baseLocation') ? 'entity-ubicacion-base-error' : null
+                        "
+                        name="contactoDireccion"
+                        placeholder="Ej: Av. Principal 123, Cañete, Lima"
+                        class="flex-1 h-12 px-4 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-300 transition-all"
+                      />
+                      <button
+                        type="button"
+                        (click)="onSearchAddress()"
+                        class="px-5 h-12 rounded-xl bg-emerald-700 text-white font-bold hover:bg-emerald-800 transition-all flex items-center gap-2 shadow-md"
+                      >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                          />
+                        </svg>
+                        Buscar
+                      </button>
+                    </div>
+                  </div>
+                  <!-- ✅ NUEVO: Campos geográficos (SOLO LECTURA - Se llenan al hacer clic en el mapa) -->
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+                    <!-- Distrito -->
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-2">
+                        🏘️ Distrito
+                      </label>
+                      <div
+                        class="w-full h-12 px-4 rounded-xl border border-emerald-300 bg-emerald-50 flex items-center text-slate-700 font-medium"
+                      >
+                        @if (contactDistrict) {
+                          <span class="text-emerald-800">{{ contactDistrict }}</span>
+                        }
+                        @if (!contactDistrict) {
+                          <span class="text-slate-600 text-sm">Haz clic en el mapa →</span>
+                        }
+                      </div>
+                    </div>
+                    <!-- Provincia -->
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-2">
+                        🏙️ Provincia
+                      </label>
+                      <div
+                        class="w-full h-12 px-4 rounded-xl border border-emerald-300 bg-emerald-50 flex items-center text-slate-700 font-medium"
+                      >
+                        @if (contactProvince) {
+                          <span class="text-emerald-800">{{ contactProvince }}</span>
+                        }
+                        @if (!contactProvince) {
+                          <span class="text-slate-600 text-sm">Haz clic en el mapa →</span>
+                        }
+                      </div>
+                    </div>
+                    <!-- Departamento -->
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 mb-2">
+                        🗺️ Departamento
+                      </label>
+                      <div
+                        class="w-full h-12 px-4 rounded-xl border border-emerald-300 bg-emerald-50 flex items-center text-slate-700 font-medium"
+                      >
+                        @if (contactDepartment) {
+                          <span class="text-emerald-800">{{ contactDepartment }}</span>
+                        }
+                        @if (!contactDepartment) {
+                          <span class="text-slate-600 text-sm">Haz clic en el mapa →</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <!-- Mensaje instructivo -->
+                  <div
+                    class="mb-3 p-3 bg-blue-50 rounded-xl border border-blue-200 flex items-center gap-3"
+                  >
+                    <svg
+                      class="w-5 h-5 text-blue-500 flex-shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    <p class="text-xs text-blue-700 font-medium">
+                      💡 <strong>Tip:</strong> Haz clic en el mapa para seleccionar la ubicación.
+                      Los campos de distrito, provincia y departamento se completarán
+                      automáticamente.
+                    </p>
+                  </div>
+                  <!-- Google Maps (interactivo) -->
+                  @if (isBrowser) {
+                    <div
+                      role="group"
+                      aria-label="Ubicación en el mapa"
+                      [attr.aria-invalid]="hasError('baseLocation')"
+                      [attr.aria-describedby]="
+                        hasError('baseLocation') ? 'entity-ubicacion-base-error' : null
+                      "
+                      class="relative rounded-xl overflow-hidden border-2 border-slate-300 shadow-lg"
+                    >
+                      <app-osm-map
+                        height="350px"
+                        [center]="mapCenter"
+                        [zoom]="15"
+                        (mapClick)="onMapClick($event)"
+                        [markers]="
+                          mapMarkerPosition
+                            ? [
+                                {
+                                  lat: mapMarkerPosition.lat,
+                                  lng: mapMarkerPosition.lng,
+                                  title: 'Ubicación seleccionada'
+                                }
+                              ]
+                            : []
+                        "
+                      />
+                      <div
+                        class="absolute top-3 left-3 bg-white px-3 py-2 rounded-lg shadow-md text-xs font-semibold text-slate-700"
+                      >
+                        <span class="text-emerald-700">💡 Clic en el mapa</span> para seleccionar
+                        ubicación
+                      </div>
+                    </div>
+                  }
+                  <!-- Mensaje SSR -->
+                  @if (!isBrowser) {
+                    <div
+                      class="rounded-xl border-2 border-slate-300 bg-slate-50 p-8 text-center shadow-lg"
+                    >
+                      <p class="text-slate-600">🗺️ El mapa se cargará en el navegador</p>
+                    </div>
+                  }
+                  <!-- Coordenadas -->
+                  @if (selectedCoordinates && isBrowser) {
+                    <div class="mt-3 p-3 bg-emerald-50 rounded-xl border border-emerald-200">
+                      <div class="flex items-center gap-4 text-sm font-mono text-emerald-800">
+                        <span class="font-bold">📌 Lat:</span>
+                        <span>{{ selectedCoordinates.lat | number: '1.6-6' }}</span>
+                        <span class="font-bold ml-4">Lng:</span>
+                        <span>{{ selectedCoordinates.lng | number: '1.6-6' }}</span>
+                      </div>
+                    </div>
+                  }
+                  @if (hasError('baseLocation')) {
+                    <p
+                      id="entity-ubicacion-base-error"
+                      class="mt-2 text-xs text-red-700 font-semibold"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      {{ errors['baseLocation'] }}
+                    </p>
+                  }
+                </div>
+                <div class="md:col-span-2">
+                  <label class="flex items-center gap-2 text-sm font-bold text-slate-700 mb-3">
+                    <svg
+                      class="w-6 h-6 text-blue-500"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                      />
+                    </svg>
+                    <span class="text-lg">Datos de Contacto</span>
+                  </label>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Campo de Teléfono -->
+                    <div class="relative">
+                      <label
+                        for="entity-contacto-telefono"
+                        class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-2"
+                      >
+                        <svg
+                          class="w-4 h-4 text-green-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M3 5a2 2 0 012-2h3.28a1 1 0 01.95.684l1.1 3.3a1 1 0 01-.21.99L8.6 9.5a11.05 11.05 0 005.9 5.9l1.53-1.53a1 1 0 01.99-.21l3.3 1.1a1 1 0 01.68.95V19a2 2 0 01-2 2h-1C9.72 21 3 14.28 3 6V5z"
+                          />
+                        </svg>
+                        📱 Teléfono / Celular
+                      </label>
+                      <div class="relative">
+                        <div
+                          class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
+                        >
+                          <span class="text-slate-600 text-sm">📞</span>
+                        </div>
+                        <input
+                          id="entity-contacto-telefono"
+                          type="tel"
+                          [(ngModel)]="contactPhone"
+                          (ngModelChange)="onValidateField('contactPhone')"
+                          (blur)="onValidateField('contactPhone')"
+                          name="contactoTelefono"
+                          placeholder="914 500 473"
+                          class="w-full h-12 pl-12 pr-4 rounded-xl border focus:ring-2 transition-all"
+                          [ngClass]="
+                            hasError('contactPhone')
+                              ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                              : 'border-slate-300 focus:ring-blue-300'
+                          "
+                          [attr.aria-invalid]="hasError('contactPhone')"
+                          [attr.aria-describedby]="
+                            hasError('contactPhone') ? 'entity-contacto-telefono-error' : null
+                          "
+                        />
+                      </div>
+                      @if (hasError('contactPhone')) {
+                        <p
+                          id="entity-contacto-telefono-error"
+                          class="mt-2 text-xs text-red-700 font-semibold"
+                          role="alert"
+                          aria-live="assertive"
+                        >
+                          {{ errors['contactPhone'] }}
+                        </p>
+                      }
+                    </div>
+                    <!-- Campo de Email -->
+                    <div class="relative">
+                      <label
+                        for="entity-contacto-email"
+                        class="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-2"
+                      >
+                        <svg
+                          class="w-4 h-4 text-blue-500"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"
+                          />
+                        </svg>
+                        📧 Correo Electrónico
+                      </label>
+                      <div class="relative">
+                        <div
+                          class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
+                        >
+                          <span class="text-slate-600 text-sm">✉️</span>
+                        </div>
+                        <input
+                          id="entity-contacto-email"
+                          type="email"
+                          [(ngModel)]="contactEmail"
+                          (ngModelChange)="onValidateField('contactEmail')"
+                          (blur)="onValidateField('contactEmail')"
+                          name="contactoEmail"
+                          placeholder="contacto@entidad.gob.pe"
+                          class="w-full h-12 pl-12 pr-4 rounded-xl border focus:ring-2 transition-all"
+                          [ngClass]="
+                            hasError('contactEmail')
+                              ? 'border-red-300 focus:ring-red-300 bg-red-50'
+                              : 'border-slate-300 focus:ring-blue-300'
+                          "
+                          [attr.aria-invalid]="hasError('contactEmail')"
+                          [attr.aria-describedby]="
+                            hasError('contactEmail') ? 'entity-contacto-email-error' : null
+                          "
+                        />
+                      </div>
+                      @if (hasError('contactEmail')) {
+                        <p
+                          id="entity-contacto-email-error"
+                          class="mt-2 text-xs text-red-700 font-semibold"
+                          role="alert"
+                          aria-live="assertive"
+                        >
+                          {{ errors['contactEmail'] }}
+                        </p>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex justify-end gap-3 pt-5 border-t border-slate-200">
+                <button
+                  type="button"
+                  (click)="onCloseModal()"
+                  class="px-5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold hover:bg-slate-200 transition"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  [disabled]="isSaving || !isFormValid"
+                  class="px-5 py-3 rounded-xl bg-orange-700 text-white font-bold hover:bg-orange-800 transition disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {{ isSaving ? 'Guardando...' : 'Guardar' }}
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

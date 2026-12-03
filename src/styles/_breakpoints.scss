@@ -1,0 +1,88 @@
+@use 'sass:map';
+
+// Centralized Responsive Breakpoints (mobile-first: solo min-width)
+$breakpoint-xs: 480px;
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+// Vistas de lista + detalle lado a lado (solicitudes, padrones): debajo, una sola columna.
+$breakpoint-split: 900px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+
+@mixin xs {
+  @media (min-width: #{$breakpoint-xs}) {
+    @content;
+  }
+}
+
+@mixin sm {
+  @media (min-width: #{$breakpoint-sm}) {
+    @content;
+  }
+}
+
+@mixin md {
+  @media (min-width: #{$breakpoint-md}) {
+    @content;
+  }
+}
+
+@mixin split {
+  @media (min-width: #{$breakpoint-split}) {
+    @content;
+  }
+}
+
+// Board pages fill the window only when it is also tall enough; shorter windows (zoom) let the page grow (STD-110).
+$breakpoint-board-height: 600px;
+
+@mixin board-fits {
+  @media (min-width: #{$breakpoint-split}) and (min-height: #{$breakpoint-board-height}) {
+    @content;
+  }
+}
+
+@mixin lg {
+  @media (min-width: #{$breakpoint-lg}) {
+    @content;
+  }
+}
+
+@mixin xl {
+  @media (min-width: #{$breakpoint-xl}) {
+    @content;
+  }
+}
+
+@mixin container-sm-down {
+  @container (max-width: #{$breakpoint-sm}) {
+    @content;
+  }
+}
+
+@mixin container-split-down {
+  @container (max-width: #{$breakpoint-split}) {
+    @content;
+  }
+}
+
+// Panel widths for container queries: a panel changes layout by its own width, not the viewport's.
+$container-breakpoints: (
+  'xs': 30rem,
+  'sm': 34rem,
+  'md': 40rem,
+  'lg': 44rem,
+  'xl': 46rem,
+  '2xl': 48rem,
+  '3xl': 50rem,
+  '4xl': 52rem
+);
+
+@mixin container-down($name, $size) {
+  @if not map.has-key($container-breakpoints, $size) {
+    @error 'Unknown container breakpoint: #{$size}';
+  }
+  @container #{$name} (max-width: #{map.get($container-breakpoints, $size)}) {
+    @content;
+  }
+}

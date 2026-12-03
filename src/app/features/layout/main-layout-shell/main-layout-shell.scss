@@ -1,0 +1,744 @@
+@use '../../../../styles/breakpoints' as *;
+
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+/*
+  Shell cívico con el mismo formato que el login:
+  fondo claro, panel lateral teñido y redondeado que flota con aire alrededor,
+  logo azul tinta, Bricolage en títulos, Public Sans en texto, sin líneas ni sombras.
+*/
+.civic-shell {
+  --sb-hue: 255;
+  --sb-font-display: 'Bricolage Grotesque', 'Public Sans', system-ui, sans-serif;
+  --sb-font-body: 'Public Sans', system-ui, sans-serif;
+  --sb-bg: oklch(0.975 0.006 var(--sb-hue));
+  --sb-panel: oklch(0.945 0.014 var(--sb-hue));
+  --sb-hover: oklch(0.92 0.018 var(--sb-hue));
+  --sb-surface: oklch(0.995 0.002 var(--sb-hue));
+  --sb-ink: oklch(0.29 0.035 var(--sb-hue));
+  --sb-ink-2: oklch(0.44 0.03 var(--sb-hue));
+  --sb-ink-3: oklch(0.52 0.025 var(--sb-hue));
+  --sb-primary: oklch(0.47 0.13 var(--sb-hue));
+  --sb-primary-soft: oklch(0.91 0.04 var(--sb-hue));
+  --sb-on-primary: oklch(0.99 0.005 var(--sb-hue));
+  --sb-danger: oklch(0.52 0.17 30);
+  --sb-danger-soft: oklch(0.96 0.025 30);
+  --sb-gap: 0.75rem;
+  --sb-radius: 10px;
+  --sb-radius-lg: 14px;
+  --sb-radius-xl: 24px;
+  --sb-touch: 2.75rem;
+  --sb-ease: cubic-bezier(0.25, 1, 0.5, 1);
+
+  display: flex;
+  gap: var(--sb-gap);
+  min-height: 100dvh;
+  padding: var(--sb-gap) 0 var(--sb-gap) var(--sb-gap);
+  background: var(--sb-bg);
+  color: var(--sb-ink);
+  font-family: var(--sb-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.civic-skip-link {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: var(--sb-radius);
+  background: var(--sb-primary);
+  color: var(--sb-on-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-160%);
+  transition: transform 200ms var(--sb-ease);
+}
+
+.civic-skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--sb-primary);
+  outline-offset: 3px;
+}
+
+.civic-shell__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: none;
+  background: oklch(0.25 0.035 var(--sb-hue) / 0.35);
+  cursor: pointer;
+  animation: sb-fade 200ms var(--sb-ease) both;
+}
+
+/* ── Panel lateral ───────────────────────────────────────────────── */
+.civic-sidebar {
+  position: relative;
+  z-index: 50;
+  flex-shrink: 0;
+  width: var(--civic-sidebar-width);
+  border-radius: var(--sb-radius-xl);
+  background: var(--sb-panel);
+}
+
+.civic-sidebar__inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* Con mucho zoom no caben la marca, el menú y la sesión: scrollea todo el panel (STD-110). */
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: inherit;
+}
+
+.civic-sidebar__brand {
+  flex-shrink: 0;
+  padding: 1.25rem 1.25rem 0.75rem;
+  animation: sb-rise 700ms var(--sb-ease) both;
+}
+
+.civic-sidebar__brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Mismo logo que el login: escudo claro sobre azul tinta. */
+.civic-sidebar__mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--sb-radius);
+  background: var(--sb-primary);
+  color: var(--sb-on-primary);
+}
+
+.civic-sidebar__mark .civic-sidebar__mark-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.civic-sidebar__logo {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-civic-surface);
+  object-fit: contain;
+}
+
+.civic-sidebar__brand-text {
+  min-width: 0;
+}
+
+/* Nombre oficial completo, sin recortes: es el único lugar del panel donde aparece. */
+.civic-sidebar__title {
+  margin: 0;
+  font-family: var(--sb-font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--sb-ink);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.civic-sidebar__eyebrow {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--sb-ink-3);
+}
+
+/* ── Navegación: solo scrollea esta zona; el difuminado avisa que hay más abajo ── */
+.civic-sidebar__scroll {
+  display: flex;
+  flex: 1 0 12rem;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sb-ink-3) transparent;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.25rem), transparent);
+}
+
+.civic-sidebar__nav {
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem 1rem;
+}
+
+.civic-sidebar__nav-group {
+  animation: sb-rise 700ms var(--sb-ease) both;
+}
+
+.civic-sidebar__nav-group:nth-child(1) {
+  animation-delay: 140ms;
+}
+.civic-sidebar__nav-group:nth-child(2) {
+  animation-delay: 220ms;
+}
+.civic-sidebar__nav-group:nth-child(3) {
+  animation-delay: 300ms;
+}
+.civic-sidebar__nav-group:nth-child(n + 4) {
+  animation-delay: 360ms;
+}
+
+.civic-sidebar__nav-group + .civic-sidebar__nav-group {
+  margin-top: 1rem;
+}
+
+.civic-sidebar__nav-label {
+  margin: 0 0 0.25rem;
+  padding: 0 0.75rem;
+  font-family: var(--sb-font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sb-ink-3);
+}
+
+.civic-sidebar__nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.civic-sidebar__link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--sb-touch);
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--sb-radius);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--sb-ink-2);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    transform 160ms var(--sb-ease);
+}
+
+.civic-sidebar__link:active {
+  transform: scale(0.98);
+}
+
+.civic-sidebar__link:focus-visible {
+  outline: 2px solid var(--sb-primary);
+  outline-offset: 1px;
+}
+
+.civic-sidebar__link.civic-sidebar__link--active {
+  background: var(--sb-primary);
+  color: var(--sb-on-primary);
+  font-weight: 600;
+}
+
+.civic-sidebar__link-icon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  font-size: 1.25rem;
+  color: var(--sb-ink-3);
+  transition: color 200ms ease;
+}
+
+.civic-sidebar__link.civic-sidebar__link--active .civic-sidebar__link-icon {
+  color: inherit;
+}
+
+.civic-sidebar__link-text {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Con mouse las filas son más bajas, para ver más secciones; en pantallas táctiles miden 44 px. */
+@media (hover: hover) and (pointer: fine) {
+  .civic-sidebar__link {
+    min-height: 2.25rem;
+  }
+
+  .civic-sidebar__link:not(.civic-sidebar__link--active):hover {
+    background: var(--sb-hover);
+    color: var(--sb-ink);
+  }
+
+  .civic-sidebar__link:not(.civic-sidebar__link--active):hover .civic-sidebar__link-icon {
+    color: var(--sb-ink-2);
+  }
+}
+
+/* ── Líneas de emergencia: el trío del login, como dato de consulta ── */
+.civic-sidebar__lines {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding: 0 0.75rem 1.25rem;
+  /* Solo opacidad: al desplazarse, desborda el panel y aparece una barra temporal. */
+  animation: sb-fade 700ms var(--sb-ease) 360ms both;
+}
+
+.civic-sidebar__lines-list {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 0.75rem;
+  list-style: none;
+}
+
+.civic-sidebar__line {
+  display: grid;
+  gap: 0.1875rem;
+}
+
+.civic-sidebar__line-number {
+  font-family: var(--sb-font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--c);
+}
+
+.civic-sidebar__line-name {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sb-ink-2);
+}
+
+/* ── Cuenta: una sola fila; los datos y las acciones van en un menú que se abre hacia arriba ── */
+.civic-sidebar__footer {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  margin: 0 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--sb-hover);
+  animation: sb-fade 700ms var(--sb-ease) 420ms both;
+}
+
+.civic-sidebar__account {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: var(--sb-touch);
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: var(--sb-radius);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  color: var(--sb-ink);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.civic-sidebar__account:hover,
+.civic-sidebar__account[aria-expanded='true'] {
+  background: var(--sb-hover);
+}
+
+.civic-sidebar__avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: var(--sb-primary-soft);
+  font-family: var(--sb-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sb-primary);
+}
+
+.civic-sidebar__avatar .material-symbols-outlined {
+  font-size: 1.125rem;
+}
+
+.civic-sidebar__user-name,
+.civic-sidebar__user-role {
+  display: block;
+  /* Sin elipsis: el texto completo sigue legible con zoom (STD-110). */
+  overflow-wrap: break-word;
+}
+
+.civic-sidebar__user-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.civic-sidebar__user-role {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--sb-ink-2);
+}
+
+.civic-sidebar__chevron {
+  flex-shrink: 0;
+  font-size: 1.125rem;
+  color: var(--sb-ink-3);
+}
+
+.civic-sidebar__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.25rem);
+  left: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--sb-hover);
+  border-radius: var(--sb-radius-lg);
+  background: var(--sb-surface);
+  box-shadow: 0 12px 28px -8px oklch(0.25 0.04 var(--sb-hue) / 0.28);
+  transform-origin: bottom;
+  animation: sb-menu 160ms var(--sb-ease) both;
+}
+
+.civic-sidebar__menu-info {
+  margin-bottom: 0.25rem;
+  padding: 0.5rem 0.625rem;
+  border-bottom: 1px solid var(--sb-hover);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--sb-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.civic-sidebar__menu-info .civic-sidebar__menu-info-text {
+  margin: 0;
+}
+
+.civic-sidebar__action {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: var(--sb-touch);
+  padding: 0.375rem 0.625rem;
+  border: 0;
+  border-radius: var(--sb-radius);
+  background: none;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--sb-ink);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .civic-sidebar__action {
+    min-height: 2.25rem;
+  }
+}
+
+.civic-sidebar__action .material-symbols-outlined {
+  font-size: 1.25rem;
+}
+
+.civic-sidebar__action:hover {
+  background: var(--sb-panel);
+}
+
+.civic-sidebar__action--logout {
+  color: var(--sb-danger);
+}
+
+.civic-sidebar__action--logout:hover {
+  background: var(--sb-danger-soft);
+}
+
+/* Separa la acción que cierra la sesión de las demás. */
+.civic-sidebar__action + .civic-sidebar__action--logout {
+  position: relative;
+  margin-top: 0.5625rem;
+}
+
+.civic-sidebar__action + .civic-sidebar__action--logout::before {
+  position: absolute;
+  inset: -0.3125rem 0 auto;
+  border-top: 1px solid var(--sb-hover);
+  content: '';
+}
+
+.civic-sidebar__account:focus-visible,
+.civic-sidebar__action:focus-visible {
+  outline: 2px solid var(--sb-primary);
+  outline-offset: -1px;
+}
+
+/* ── Zona principal: sobre el mismo fondo, como el formulario del login ── */
+.civic-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-top: calc(var(--sb-gap) * -1);
+  margin-bottom: calc(var(--sb-gap) * -1);
+}
+
+.civic-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+  height: calc(var(--civic-shell-header-height) + 0.75rem);
+  padding: 0.75rem 1.5rem 0;
+}
+
+.civic-topbar__left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.civic-topbar__menu-btn {
+  display: grid;
+  place-items: center;
+  width: var(--sb-touch);
+  height: var(--sb-touch);
+  border: none;
+  border-radius: var(--sb-radius);
+  background: var(--sb-panel);
+  color: var(--sb-ink-2);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms var(--sb-ease);
+}
+
+.civic-topbar__menu-btn:hover {
+  background: var(--sb-hover);
+  color: var(--sb-ink);
+}
+
+.civic-topbar__menu-btn:active {
+  transform: scale(0.95);
+}
+
+.civic-topbar__menu-btn:focus-visible {
+  outline: 2px solid var(--sb-primary);
+  outline-offset: 2px;
+}
+
+.civic-topbar__menu-btn .civic-topbar__menu-btn-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.civic-topbar__titles {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--sb-touch);
+}
+
+.civic-topbar__title {
+  margin: 0;
+  font-family: var(--sb-font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--sb-ink);
+}
+
+.civic-topbar__scope {
+  margin: 0.1875rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--sb-ink-3);
+}
+
+/* Reloj de Lima, igual que en la cabecera del login. */
+.civic-topbar__time {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sb-ink-2);
+}
+
+.civic-content {
+  flex: 1;
+  min-height: 0;
+  padding: 1rem 1.5rem 1.5rem;
+  overflow: auto;
+}
+
+.civic-content:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.civic-content:focus-visible {
+  outline: 3px solid #1e3a8a;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px #ffffff;
+}
+
+@keyframes sb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes sb-menu {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes sb-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Móvil: el panel entra como cajón flotante y el contenido ocupa todo el ancho. */
+.civic-shell {
+  padding: 0;
+}
+
+.civic-sidebar {
+  position: fixed;
+  top: var(--sb-gap);
+  bottom: var(--sb-gap);
+  left: var(--sb-gap);
+  width: min(17.5rem, calc(100vw - 3rem));
+  transform: translateX(calc(-100% - var(--sb-gap) * 2));
+  transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.civic-sidebar.civic-sidebar--open {
+  transform: translateX(0);
+  box-shadow: 0 24px 48px -12px oklch(0.25 0.04 var(--sb-hue) / 0.28);
+}
+
+.civic-main {
+  margin: 0;
+}
+
+.civic-topbar {
+  height: auto;
+  padding: 0.75rem 1rem 0;
+}
+
+.civic-topbar__title {
+  font-size: 1.25rem;
+}
+
+.civic-topbar__time {
+  display: none;
+}
+
+.civic-content {
+  padding: 1rem;
+}
+
+/* Desde sm: panel fijo a la izquierda y márgenes de escritorio. */
+@include sm {
+  .civic-shell {
+    padding: var(--sb-gap) 0 var(--sb-gap) var(--sb-gap);
+  }
+
+  /* El contenido puede crecer (STD-110): el panel queda fijo y mide lo mismo que la ventana. */
+  .civic-sidebar {
+    position: sticky;
+    top: var(--sb-gap);
+    bottom: auto;
+    left: auto;
+    align-self: flex-start;
+    width: var(--civic-sidebar-width);
+    height: calc(100dvh - var(--sb-gap) * 2);
+    transform: none;
+    transition: none;
+  }
+
+  .civic-sidebar.civic-sidebar--open {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .civic-main {
+    margin: calc(var(--sb-gap) * -1) 0;
+  }
+
+  /* min-height: con zoom el título puede ocupar dos líneas sin recortarse (STD-110). */
+  .civic-topbar {
+    min-height: calc(var(--civic-shell-header-height) + 0.75rem);
+    padding: 0.75rem 1.5rem 0;
+  }
+
+  .civic-topbar__title {
+    font-size: 1.5rem;
+  }
+
+  .civic-content {
+    padding: 1rem 1.5rem 1.5rem;
+  }
+
+  .civic-topbar__menu-btn {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .civic-sidebar,
+  .civic-skip-link,
+  .civic-shell__backdrop,
+  .civic-sidebar__brand,
+  .civic-sidebar__nav-group,
+  .civic-sidebar__lines,
+  .civic-sidebar__footer,
+  .civic-sidebar__link,
+  .civic-sidebar__link-icon,
+  .civic-sidebar__account,
+  .civic-sidebar__menu,
+  .civic-sidebar__action,
+  .civic-topbar__menu-btn {
+    transition: none;
+    animation: none;
+  }
+
+  .civic-page-enter {
+    animation: none;
+  }
+}
+
+/* The clock needs room beside the title: below lg the fixed sidebar leaves too little width. */
+@include lg {
+  .civic-topbar__time {
+    display: block;
+  }
+}
+
+/* An open modal (class set on body by lockPageScroll) must cover the sidebar. */
+:host-context(.civic-modal-open) .civic-sidebar {
+  z-index: 40;
+}

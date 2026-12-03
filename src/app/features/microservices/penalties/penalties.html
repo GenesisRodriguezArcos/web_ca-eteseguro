@@ -1,0 +1,1471 @@
+<div class="civic-page cas-page">
+  <h1 class="sr-only">Castigos y sanciones</h1>
+
+  <section class="cas-board" aria-labelledby="cas-board-title">
+    <h2 id="cas-board-title" class="sr-only">Expedientes</h2>
+
+    <header class="cas-bar">
+      <nav class="cas-tabs" role="tablist" aria-label="Tipo de listado" appTabList>
+        <button
+          type="button"
+          role="tab"
+          class="cas-tabs__btn"
+          [class.cas-tabs__btn--active]="penaltySubsection === 'active'"
+          [attr.aria-selected]="penaltySubsection === 'active'"
+          [attr.tabindex]="penaltySubsection === 'active' ? 0 : -1"
+          (click)="onChangePenaltySubsection('active')"
+        >
+          Sanciones vigentes
+          <span class="cas-tabs__count">{{ getCurrentCount() }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="cas-tabs__btn"
+          [class.cas-tabs__btn--active]="penaltySubsection === 'audit'"
+          [attr.aria-selected]="penaltySubsection === 'audit'"
+          [attr.tabindex]="penaltySubsection === 'audit' ? 0 : -1"
+          (click)="onChangePenaltySubsection('audit')"
+        >
+          Historial
+          <span class="cas-tabs__count">{{ history.length }}</span>
+        </button>
+      </nav>
+
+      <div class="cas-bar__actions">
+        <button
+          type="button"
+          class="cas-icon-btn"
+          (click)="onLoadData()"
+          [disabled]="checkUpdateInProgress()"
+          [attr.aria-label]="checkUpdateInProgress() ? 'Actualizando datos' : 'Actualizar listado'"
+          title="Se actualiza solo cada 30 segundos"
+        >
+          <svg
+            class="cas-icon"
+            [class.cas-icon--spinning]="checkUpdateInProgress()"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"
+            />
+          </svg>
+        </button>
+        @if (reportsPanel.canExport) {
+          <button
+            type="button"
+            class="cas-btn cas-btn--ghost"
+            (click)="reportsPanel.onTogglePanel()"
+          >
+            <svg
+              class="cas-icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+              />
+            </svg>
+            Reportes
+          </button>
+        }
+        @if (isSuperAdmin || isPenaltyFromAlert) {
+          <button type="button" class="cas-btn cas-btn--primary" (click)="onOpenNewPenalty()">
+            <svg
+              class="cas-icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Nuevo castigo
+          </button>
+        }
+      </div>
+    </header>
+
+    <app-penalty-reports
+      #reportsPanel
+      [users]="users"
+      [activePenalties]="filteredActivePenalties"
+      [history]="filteredHistory"
+      [penaltiesByUser]="penaltiesByUser"
+      [reportSelectedUser]="selectedUser"
+      [hasActiveFilters]="checkActiveFilters()"
+    >
+    </app-penalty-reports>
+
+    <!-- Vigentes -->
+    @if (penaltySubsection === 'active') {
+      <div class="cas-panel" role="tabpanel">
+        <div class="cas-ladder" role="group" aria-label="Filtrar por tipo de sanción">
+          <button
+            type="button"
+            class="cas-ladder__step cas-ladder__step--all"
+            [class.cas-ladder__step--active]="levelFilter === 'TODOS'"
+            [attr.aria-pressed]="levelFilter === 'TODOS'"
+            (click)="onSelectLevelFilter('TODOS')"
+          >
+            <span class="cas-ladder__n">{{ getCurrentCount() }}</span>
+            <span class="cas-ladder__copy">
+              <span class="cas-ladder__title">Todas</span>
+              <span class="cas-ladder__note">{{ getBlockedCount() }} sin acceso a la app</span>
+            </span>
+          </button>
+          @for (n of ladderLevels; track n) {
+            <button
+              type="button"
+              class="cas-ladder__step"
+              [attr.data-nivel]="n.code"
+              [class.cas-ladder__step--active]="levelFilter === '' + n.code"
+              [attr.aria-pressed]="levelFilter === '' + n.code"
+              (click)="onSelectLevelFilter('' + n.code)"
+            >
+              <span class="cas-ladder__n">{{ getLevelCount(n.code) }}</span>
+              <span class="cas-ladder__copy">
+                <span class="cas-ladder__title"
+                  ><span class="cas-ladder__mark" aria-hidden="true">{{ n.code }}</span
+                  >{{ n.title }}</span
+                >
+                <span class="cas-ladder__note">{{ n.consequence }}</span>
+              </span>
+            </button>
+          }
+        </div>
+        <div class="cas-toolbar">
+          <div class="civic-search cas-toolbar__search">
+            <svg
+              class="civic-search__icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+              />
+            </svg>
+            <input
+              id="cas-buscar-vigentes"
+              type="search"
+              class="civic-input"
+              [(ngModel)]="searchQuery"
+              (ngModelChange)="onApplyFilters()"
+              placeholder="Buscar por nombre o DNI"
+              aria-label="Buscar sanciones vigentes"
+            />
+          </div>
+          <p class="cas-toolbar__count" aria-live="polite">
+            {{ filteredActivePenalties.length }}
+            {{ filteredActivePenalties.length === 1 ? 'expediente' : 'expedientes' }}
+          </p>
+          @if (checkActiveFilters()) {
+            <button type="button" class="cas-link" (click)="onClearFilters()">
+              Quitar filtros
+            </button>
+          }
+        </div>
+        @if (isLoading) {
+          <div class="cas-skeleton" aria-busy="true" aria-label="Cargando expedientes">
+            @for (s of pickerSkeletons; track s) {
+              <div class="cas-skeleton__row" aria-hidden="true">
+                <span class="cas-skeleton__avatar"></span>
+                <span class="cas-skeleton__line cas-skeleton__line--lg"></span>
+                <span class="cas-skeleton__line"></span>
+              </div>
+            }
+          </div>
+        }
+        @if (!isLoading && filteredActivePenalties.length > 0) {
+          <ul class="cas-folders">
+            @for (g of activeGroups; track trackByLevel($index, g)) {
+              @for (u of g.users; track trackByUserId($index, u)) {
+                <li class="cas-folder" [attr.data-nivel]="g.level.code">
+                  <span class="cas-folder__back" aria-hidden="true"></span>
+                  <!-- Hoja: sale de la carpeta al pasar el ratón; al pulsarla abre el historial completo. -->
+                  <button
+                    type="button"
+                    class="cas-folder__paper"
+                    (click)="onOpenCitizenHistory(u)"
+                    [attr.aria-label]="'Ver historial de ' + getUserName(u)"
+                  >
+                    <span class="cas-folder__paper-title">
+                      Expediente
+                      <span class="cas-folder__paper-cta"
+                        >Ver historial
+                        <svg
+                          class="cas-icon cas-icon--sm"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                          />
+                        </svg>
+                      </span>
+                    </span>
+                    <span
+                      class="cas-folder__motivo"
+                      [class.cas-folder__motivo--empty]="!getPenaltyReason(u)"
+                      >{{ getPenaltyReason(u) || 'Sin motivo registrado' }}</span
+                    >
+                    @if (historyByUser[u.id]?.length) {
+                      <span class="cas-folder__log">
+                        @for (
+                          h of historyByUser[u.id].slice(0, 3);
+                          track trackByHistoryId($index, h)
+                        ) {
+                          <span class="cas-folder__log-item">
+                            <time class="cas-num cas-folder__log-time">{{
+                              formatDate(h.recordedAt)
+                            }}</time>
+                            <span
+                              >{{ getActionLabel(h.action) }} · {{ h.previousLevelLabel }} →
+                              {{ h.newLevelLabel }}</span
+                            >
+                          </span>
+                        }
+                      </span>
+                    } @else {
+                      <span class="cas-folder__log-empty">Sin movimientos registrados</span>
+                    }
+                  </button>
+                  <div class="cas-folder__front">
+                    <div class="cas-folder__top">
+                      <span class="cas-folder__label">
+                        <span class="cas-folder__mark" aria-hidden="true">{{ g.level.code }}</span>
+                        {{ g.level.title }}
+                      </span>
+                      <span
+                        class="cas-folder__state"
+                        [attr.title]="
+                          getPenaltyEndDate(u) ? 'Hasta ' + formatDate(getPenaltyEndDate(u)) : null
+                        "
+                      >
+                        {{
+                          getPenaltyEndDate(u)
+                            ? getRemainingTime(getPenaltyEndDate(u)!)
+                            : isUserAccessAllowed(u)
+                              ? 'Con acceso'
+                              : 'Sin acceso'
+                        }}
+                      </span>
+                    </div>
+                    <h3 class="cas-folder__name">{{ getUserName(u) }}</h3>
+                    <p class="cas-folder__dni">
+                      DNI <span class="cas-num">{{ u.dni }}</span>
+                    </p>
+                    <div
+                      class="cas-folder__actions"
+                      [class.cas-folder__actions--single]="!canEscalateFrom(u) || !canLiftFrom(u)"
+                    >
+                      @if (canEscalateFrom(u)) {
+                        <button
+                          type="button"
+                          class="cas-btn cas-btn--escalar"
+                          [attr.data-next]="getPenaltyOf(u)?.proximoNivel"
+                          [disabled]="isSaving"
+                          (click)="onOpenPenaltyModal(u)"
+                          [attr.aria-label]="
+                            'Subir a ' +
+                            (getPenaltyOf(u)?.proximoNivelEtiqueta || 'siguiente nivel') +
+                            ' a ' +
+                            getUserName(u)
+                          "
+                        >
+                          <svg
+                            class="cas-icon"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M12 19.5v-15m0 0-6 6m6-6 6 6"
+                            />
+                          </svg>
+                          Subir a nivel {{ getPenaltyOf(u)?.proximoNivel }}
+                        </button>
+                      }
+                      @if (canLiftFrom(u)) {
+                        <button
+                          type="button"
+                          class="cas-btn cas-btn--sheet"
+                          (click)="onConfirmRemovePenalty(u)"
+                          [disabled]="isSaving"
+                          [attr.aria-label]="'Quitar sanción de ' + getUserName(u)"
+                        >
+                          <svg
+                            class="cas-icon"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                            />
+                          </svg>
+                          Quitar sanción
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </li>
+              }
+            }
+          </ul>
+        }
+        @if (!isLoading && filteredActivePenalties.length === 0) {
+          <div class="cas-empty">
+            @if (checkActiveFilters()) {
+              <p class="cas-empty__title">Nada coincide con la búsqueda</p>
+              <p class="cas-empty__text">
+                Pruebe con otro nombre o DNI, o vea todos los tipos de sanción.
+              </p>
+              <button
+                type="button"
+                class="cas-btn cas-btn--outline cas-btn--sm"
+                (click)="onClearFilters()"
+              >
+                Quitar filtros
+              </button>
+            } @else {
+              <p class="cas-empty__title">Nadie tiene una sanción vigente</p>
+              <p class="cas-empty__text">
+                Cuando registre un castigo, el ciudadano aparecerá aquí con su motivo y su plazo.
+              </p>
+              @if (isSuperAdmin || isPenaltyFromAlert) {
+                <button
+                  type="button"
+                  class="cas-btn cas-btn--outline cas-btn--sm"
+                  (click)="onOpenNewPenalty()"
+                >
+                  Registrar castigo
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Historial -->
+    @if (penaltySubsection === 'audit') {
+      <div class="cas-panel" role="tabpanel">
+        <div class="cas-toolbar">
+          <div class="civic-search cas-toolbar__search">
+            <svg
+              class="civic-search__icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+              />
+            </svg>
+            <input
+              id="cas-buscar-audit"
+              type="search"
+              class="civic-input"
+              [(ngModel)]="searchQuery"
+              (ngModelChange)="onApplyFilters()"
+              placeholder="Buscar por nombre, DNI o motivo"
+              aria-label="Buscar en el historial"
+            />
+          </div>
+          <div class="cas-seg" role="group" aria-label="Tipo de acción">
+            @for (f of actionFilters; track f) {
+              <button
+                type="button"
+                class="cas-seg__btn"
+                [class.cas-seg__btn--active]="actionFilter === f.value"
+                [attr.aria-pressed]="actionFilter === f.value"
+                (click)="onSelectActionFilter(f.value)"
+              >
+                {{ f.value === 'TODOS' ? 'Todas' : getActionLabel(f.value) + 's' }}
+              </button>
+            }
+          </div>
+          <p class="cas-toolbar__count" aria-live="polite">
+            {{ filteredHistory.length }}
+            {{ filteredHistory.length === 1 ? 'registro' : 'registros' }}
+          </p>
+          @if (checkActiveFilters()) {
+            <button type="button" class="cas-link" (click)="onClearFilters()">
+              Quitar filtros
+            </button>
+          }
+        </div>
+        @if (isLoading) {
+          <div class="cas-skeleton" aria-busy="true" aria-label="Cargando historial">
+            @for (s of pickerSkeletons; track s) {
+              <div class="cas-skeleton__row" aria-hidden="true">
+                <span class="cas-skeleton__line cas-skeleton__line--sm"></span>
+                <span class="cas-skeleton__line cas-skeleton__line--lg"></span>
+                <span class="cas-skeleton__line"></span>
+              </div>
+            }
+          </div>
+        }
+        @if (!isLoading && filteredHistory.length > 0) {
+          <div class="cas-log">
+            @for (groupItem of getHistoryByDay(); track groupItem) {
+              <section class="cas-log__day" [attr.aria-label]="groupItem.label">
+                <h3 class="cas-log__date">
+                  {{ groupItem.label }}
+                  <span class="cas-log__date-count"
+                    >{{ groupItem.entries.length }}
+                    {{ groupItem.entries.length === 1 ? 'acción' : 'acciones' }}</span
+                  >
+                </h3>
+                <ol class="cas-log__list">
+                  @for (h of groupItem.entries; track trackByHistoryId($index, h)) {
+                    <li
+                      class="cas-log__item"
+                      [attr.data-accion]="h.action"
+                      [attr.data-nivel]="h.newLevel"
+                    >
+                      <time
+                        class="cas-log__time cas-num"
+                        [attr.datetime]="h.recordedAt"
+                        [attr.title]="formatFullDate(h.recordedAt)"
+                        >{{ formatAuditDate(h.recordedAt).time }}</time
+                      >
+                      <span class="cas-log__avatar" aria-hidden="true">{{
+                        getInitialsOf(h.fullName)
+                      }}</span>
+                      <div class="cas-log__body">
+                        <p class="cas-log__who">
+                          <span class="cas-log__name">{{ h.fullName || 'Ciudadano' }}</span>
+                          <span class="cas-log__dni"
+                            >DNI <span class="cas-num">{{ h.dni }}</span></span
+                          >
+                        </p>
+                        <p class="cas-log__change">
+                          <span class="cas-log__verb">{{
+                            getActionDetail(h.action) || getActionLabel(h.action)
+                          }}</span>
+                          <span class="cas-lvl" [attr.data-nivel]="h.previousLevel">{{
+                            h.previousLevelLabel
+                          }}</span>
+                          <svg
+                            class="cas-icon cas-icon--sm"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            viewBox="0 0 24 24"
+                            aria-label="pasa a"
+                          >
+                            <path
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                              d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                            />
+                          </svg>
+                          <span class="cas-lvl" [attr.data-nivel]="h.newLevel">{{
+                            h.newLevelLabel
+                          }}</span>
+                        </p>
+                        @if (h.incidenteId) {
+                          <p class="cas-log__motivo">
+                            Desde una alerta del incidente
+                            <span class="cas-num">…{{ h.incidenteId.slice(-6) }}</span>
+                          </p>
+                        }
+                        @if (h.reason) {
+                          <p
+                            class="cas-log__motivo"
+                            [class.cas-log__motivo--clamped]="
+                              getLongReason(h.reason) && !isReasonExpanded(h.id)
+                            "
+                          >
+                            {{ h.reason }}
+                          </p>
+                        }
+                        @if (h.reason && getLongReason(h.reason)) {
+                          <button
+                            type="button"
+                            class="cas-link cas-link--sm"
+                            (click)="onToggleReason(h.id, $event)"
+                            [attr.aria-expanded]="isReasonExpanded(h.id)"
+                          >
+                            {{ isReasonExpanded(h.id) ? 'Ver menos' : 'Ver todo' }}
+                          </button>
+                        }
+                      </div>
+                      <button
+                        type="button"
+                        class="cas-btn cas-btn--ghost cas-btn--sm cas-log__open"
+                        (click)="onViewRecord(h)"
+                        [attr.aria-label]="'Ver expediente de ' + (h.fullName || 'ciudadano')"
+                      >
+                        Ver expediente
+                        <svg
+                          class="cas-icon cas-icon--sm"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                          />
+                        </svg>
+                      </button>
+                    </li>
+                  }
+                </ol>
+              </section>
+            }
+          </div>
+        }
+        @if (!isLoading && filteredHistory.length === 0) {
+          <div class="cas-empty">
+            @if (checkActiveFilters()) {
+              <p class="cas-empty__title">Nada coincide con la búsqueda</p>
+              <p class="cas-empty__text">Pruebe con otro nombre, DNI o tipo de acción.</p>
+              <button
+                type="button"
+                class="cas-btn cas-btn--outline cas-btn--sm"
+                (click)="onClearFilters()"
+              >
+                Quitar filtros
+              </button>
+            } @else {
+              <p class="cas-empty__title">Aún no hay acciones registradas</p>
+              <p class="cas-empty__text">
+                Cada sanción que se aplique o se quite quedará anotada aquí, con fecha, hora y
+                motivo.
+              </p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Modal: castigo del personal, siempre por una alerta de una emergencia de su alcance -->
+@if (isAlertModalOpen) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop cas-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-alerta-title"
+    appDialog
+    (dialogClose)="onClosePenaltyFromAlert()"
+  >
+    <div class="civic-modal civic-modal--md cas-modal">
+      <header class="cas-modal__header">
+        <div>
+          <h2 id="modal-alerta-title" class="cas-modal__title">
+            {{
+              selectedAlert
+                ? 'Motivo del castigo'
+                : selectedIncident
+                  ? '¿Qué alerta fue falsa?'
+                  : '¿En qué emergencia?'
+            }}
+          </h2>
+          <p class="cas-modal__sub">
+            {{
+              selectedIncident
+                ? getTypeLabel(selectedIncident.emergencyType) +
+                  ' · ' +
+                  selectedIncident.trackingCode
+                : 'Se castiga al ciudadano que emitió la alerta.'
+            }}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="cas-icon-btn"
+          (click)="onClosePenaltyFromAlert()"
+          aria-label="Cerrar"
+        >
+          <svg
+            class="cas-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+      <div class="cas-modal__body cas-picker">
+        @if (selectedIncident) {
+          <button
+            type="button"
+            class="cas-btn cas-btn--ghost cas-btn--sm"
+            (click)="onGoBack()"
+            [disabled]="isSaving"
+          >
+            ← {{ selectedAlert ? 'Otra alerta' : 'Otra emergencia' }}
+          </button>
+        }
+        @if (isLoadingAlerts) {
+          <ul class="cas-picker__list" aria-busy="true" aria-label="Cargando">
+            @for (s of pickerSkeletons; track s) {
+              <li class="cas-skeleton__row" aria-hidden="true">
+                <span class="cas-skeleton__line cas-skeleton__line--lg"></span>
+                <span class="cas-skeleton__line cas-skeleton__line--sm"></span>
+              </li>
+            }
+          </ul>
+        }
+        @if (!isLoadingAlerts) {
+          <!-- Paso 1: emergencia -->
+          @if (!selectedIncident) {
+            @if (!incidentsWithAlerts.length) {
+              <p class="cas-picker__meta">
+                No hay emergencias con alertas de ciudadanos en tu alcance.
+              </p>
+            }
+            @if (incidentsWithAlerts.length) {
+              <ul class="cas-picker__list civic-scroll--custom" aria-label="Emergencias">
+                @for (inc of incidentsWithAlerts; track inc) {
+                  <li>
+                    <button type="button" class="cas-picker__item" (click)="onChooseIncident(inc)">
+                      <span class="cas-picker__text">
+                        <span class="cas-picker__name">{{ getTypeLabel(inc.emergencyType) }}</span>
+                        <span class="cas-picker__ids">
+                          <span class="cas-num">{{ inc.trackingCode }}</span>
+                          <span>{{ inc.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                          <span
+                            >{{ inc.alertIds?.length }}
+                            {{ inc.alertIds?.length === 1 ? 'alerta' : 'alertas' }}</span
+                          >
+                        </span>
+                      </span>
+                      <svg
+                        class="cas-picker__chevron"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                        />
+                      </svg>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+          <!-- Paso 2: alerta y ciudadano -->
+          @if (selectedIncident && !selectedAlert) {
+            @if (!incidentAlerts.length && !alertError) {
+              <p class="cas-picker__meta">
+                Esta emergencia no tiene alertas emitidas por ciudadanos.
+              </p>
+            }
+            @if (incidentAlerts.length) {
+              <ul class="cas-picker__list civic-scroll--custom" aria-label="Alertas">
+                @for (a of incidentAlerts; track a) {
+                  <li>
+                    <button type="button" class="cas-picker__item" (click)="onSelectAlert(a)">
+                      <span class="cas-picker__text">
+                        <span class="cas-picker__name">{{ getReporterName(a) }}</span>
+                        <span class="cas-picker__ids">
+                          <span class="cas-num">{{ a.alertCode }}</span>
+                          <span>{{ a.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                        </span>
+                      </span>
+                      @if (a.reporter?.penaltySystem?.nivel_castigo) {
+                        <span
+                          class="cas-lvl cas-picker__chip"
+                          [attr.data-nivel]="a.reporter?.penaltySystem?.nivel_castigo"
+                          >{{ getLevelLabel(a.reporter!.penaltySystem!.nivel_castigo!) }}</span
+                        >
+                      }
+                      <svg
+                        class="cas-picker__chevron"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                        />
+                      </svg>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          }
+          <!-- Paso 3: motivo -->
+          @if (selectedAlert) {
+            <div class="cas-field">
+              <p class="cas-picker__meta">
+                <strong>{{ getReporterName(selectedAlert) }}</strong> · alerta
+                <span class="cas-num">{{ selectedAlert.alertCode }}</span>
+              </p>
+              @if (selectedAlert.description) {
+                <p class="cas-picker__meta">“{{ selectedAlert.description }}”</p>
+              }
+              <label class="cas-field__label" for="castigo-alerta-motivo"
+                >Motivo de la sanción</label
+              >
+              <textarea
+                id="castigo-alerta-motivo"
+                rows="3"
+                class="civic-input cas-field__textarea"
+                [(ngModel)]="alertReason"
+                maxlength="500"
+                [attr.aria-invalid]="!!alertReasonError"
+                [attr.aria-describedby]="alertReasonDescribedBy"
+                placeholder="Por qué la alerta fue falsa y cómo se verificó"
+              ></textarea>
+              @if (alertReasonError) {
+                <p
+                  id="penalties-alert-reason-error"
+                  class="cas-alert cas-alert--error"
+                  role="alert"
+                  aria-live="assertive"
+                >
+                  {{ alertReasonError }}
+                </p>
+              }
+              <p class="cas-field__hint">
+                Sube un nivel: aviso → bloqueo temporal 24 h → bloqueo permanente.
+              </p>
+            </div>
+          }
+        }
+        @if (alertError) {
+          <p
+            id="penalties-alert-error"
+            class="cas-alert cas-alert--warn"
+            role="alert"
+            aria-live="assertive"
+          >
+            {{ alertError }}
+          </p>
+        }
+      </div>
+      @if (selectedAlert) {
+        <footer class="cas-modal__footer">
+          <button
+            type="button"
+            class="cas-btn cas-btn--ghost"
+            (click)="onClosePenaltyFromAlert()"
+            [disabled]="isSaving"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="cas-btn cas-btn--primary"
+            (click)="onConfirmPenaltyFromAlert()"
+            [disabled]="isSaving || alertReason.trim().length < 10"
+          >
+            {{ isSaving ? 'Aplicando…' : 'Confirmar castigo' }}
+          </button>
+        </footer>
+      }
+    </div>
+  </div>
+}
+
+<!-- Modal: seleccionar ciudadano -->
+@if (isUserSelectionModalOpen) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop cas-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-seleccion-title"
+    appDialog
+    (dialogClose)="onCloseUserSelection()"
+  >
+    <div class="civic-modal civic-modal--md cas-modal">
+      <header class="cas-modal__header">
+        <div>
+          <h2 id="modal-seleccion-title" class="cas-modal__title">
+            ¿A quién se aplicará el castigo?
+          </h2>
+          <p class="cas-modal__sub">Busque por nombre, DNI o teléfono.</p>
+        </div>
+        <button
+          type="button"
+          class="cas-icon-btn"
+          (click)="$event.stopPropagation(); onCloseUserSelection()"
+          aria-label="Cerrar"
+        >
+          <svg
+            class="cas-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+      <div class="cas-modal__body cas-picker">
+        <div class="civic-search">
+          <svg
+            class="civic-search__icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.04 6.04a7.5 7.5 0 0 0 10.61 10.61Z"
+            />
+          </svg>
+          <input
+            type="search"
+            class="civic-input"
+            [(ngModel)]="userSelectionQuery"
+            (ngModelChange)="onApplyUserSelectionFilter()"
+            placeholder="Nombre, DNI o teléfono"
+            aria-label="Buscar ciudadano"
+            autofocus
+          />
+        </div>
+        @if (!showPickerSkeleton()) {
+          <p class="cas-picker__meta" aria-live="polite">
+            {{
+              selectableCitizens.length === 0
+                ? 'Sin resultados'
+                : visibleCitizens.length + ' de ' + selectableCitizens.length + ' ciudadanos'
+            }}
+          </p>
+        }
+        @if (showPickerSkeleton()) {
+          <ul class="cas-picker__list" aria-busy="true" aria-label="Cargando ciudadanos">
+            @for (s of pickerSkeletons; track s) {
+              <li class="cas-skeleton__row" aria-hidden="true">
+                <span class="cas-skeleton__avatar"></span>
+                <span class="cas-skeleton__line cas-skeleton__line--lg"></span>
+                <span class="cas-skeleton__line cas-skeleton__line--sm"></span>
+              </li>
+            }
+          </ul>
+        }
+        @if (!showPickerSkeleton() && visibleCitizens.length > 0) {
+          <ul class="cas-picker__list civic-scroll--custom" aria-label="Ciudadanos">
+            @for (u of visibleCitizens; track trackByUserId($index, u)) {
+              <li>
+                <button type="button" class="cas-picker__item" (click)="onSelectUserForPenalty(u)">
+                  <span
+                    class="cas-avatar cas-avatar--sm"
+                    [attr.aria-hidden]="hasPhoto(u) ? null : 'true'"
+                  >
+                    @if (hasPhoto(u)) {
+                      <img
+                        class="cas-avatar__image"
+                        [src]="u.fotoPerfilUrl!"
+                        [alt]="'Foto de perfil de ' + getUserName(u)"
+                        (error)="onPhotoError(u.id)"
+                      />
+                    }
+                    @if (!hasPhoto(u)) {
+                      <span>{{ getUserInitials(u) }}</span>
+                    }
+                  </span>
+                  <span class="cas-picker__text">
+                    <span class="cas-picker__name">{{ getUserName(u) }}</span>
+                    <span class="cas-picker__ids">
+                      <span
+                        >DNI <span class="cas-num">{{ u.dni }}</span></span
+                      >
+                      @if (u.telefono) {
+                        <span class="cas-num">{{ u.telefono }}</span>
+                      }
+                    </span>
+                  </span>
+                  @if (getUserLevel(u) > 0) {
+                    <span class="cas-lvl cas-picker__chip" [attr.data-nivel]="getUserLevel(u)">{{
+                      getLevelLabel(getUserLevel(u))
+                    }}</span>
+                  }
+                  <svg
+                    class="cas-picker__chevron"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                    />
+                  </svg>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (!showPickerSkeleton() && checkMoreCitizens()) {
+          <button
+            type="button"
+            class="cas-btn cas-btn--ghost cas-picker__more"
+            (click)="onLoadMoreCitizens()"
+          >
+            Mostrar más · quedan {{ getRemainingCitizens() }}
+          </button>
+        }
+        @if (!showPickerSkeleton() && selectableCitizens.length === 0) {
+          <div class="cas-empty cas-empty--compact">
+            <p class="cas-empty__title">No se encontraron ciudadanos</p>
+            <p class="cas-empty__text">
+              {{
+                userSelectionQuery.trim()
+                  ? 'Ningún ciudadano coincide con «' + userSelectionQuery.trim() + '».'
+                  : 'No hay ciudadanos disponibles en el directorio.'
+              }}
+            </p>
+          </div>
+        }
+      </div>
+      <footer class="cas-modal__footer">
+        <button type="button" class="cas-btn cas-btn--ghost" (click)="onCloseUserSelection()">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </div>
+}
+
+<!-- Modal: sanción -->
+@if (isPenaltyModalOpen) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop cas-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="castigo-modal-title"
+    appDialog
+    (dialogClose)="onClosePenaltyModal()"
+  >
+    <div
+      class="civic-modal civic-modal--md cas-modal"
+      [attr.data-vista]="isHistoryModalOpen ? 'historial' : 'sancion'"
+      [attr.data-nivel]="
+        isHistoryModalOpen
+          ? currentPenalty?.nivelCastigo
+          : (appliedPenalty?.level ?? currentPenalty?.proximoNivel ?? currentPenalty?.nivelCastigo)
+      "
+    >
+      @if (selectedUser && currentPenalty) {
+        <header class="cas-modal__header">
+          <div class="cas-modal__who">
+            <span class="cas-avatar" [attr.aria-hidden]="hasPhoto(selectedUser) ? null : 'true'">
+              @if (hasPhoto(selectedUser)) {
+                <img
+                  class="cas-avatar__image"
+                  [src]="selectedUser.fotoPerfilUrl!"
+                  [alt]="'Foto de perfil de ' + getUserName(selectedUser)"
+                  (error)="onPhotoError(selectedUser.id)"
+                />
+              }
+              @if (!hasPhoto(selectedUser)) {
+                <span>{{ getUserInitials(selectedUser) }}</span>
+              }
+            </span>
+            <div>
+              <h2 id="castigo-modal-title" class="cas-modal__title">
+                {{ getUserName(selectedUser) }}
+              </h2>
+              <p class="cas-modal__sub">
+                DNI <span class="cas-num">{{ selectedUser.dni }}</span> ·
+                {{ currentPenalty.hasAccess ? 'Puede usar la app' : 'Sin acceso a la app' }}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="cas-icon-btn"
+            (click)="$event.stopPropagation(); onClosePenaltyModal()"
+            aria-label="Cerrar"
+          >
+            <svg
+              class="cas-icon"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </header>
+      }
+      @if (currentPenalty) {
+        <div class="cas-modal__body civic-scroll--custom">
+          @if (successMessage && !appliedPenalty) {
+            <div class="cas-alert cas-alert--ok" role="status">{{ successMessage }}</div>
+          }
+          <!-- Vista historial: la hoja del expediente, solo lectura, separada de la sanción. -->
+          @if (isHistoryModalOpen) {
+            @if (historyModalNotice) {
+              <div class="cas-alert cas-alert--warn" role="status">{{ historyModalNotice }}</div>
+            }
+            <section
+              class="cas-dossier"
+              [attr.data-nivel]="currentPenalty.nivelCastigo"
+              aria-label="Resumen del expediente"
+            >
+              <div class="cas-dossier__now">
+                <span class="cas-dossier__label">Situación actual</span>
+                <strong class="cas-dossier__level">{{
+                  currentPenalty.nivelEtiqueta || getLevelLabel(currentPenalty.nivelCastigo)
+                }}</strong>
+                <span class="cas-dossier__meter" aria-hidden="true">
+                  @for (n of ladderLevels; track n) {
+                    <span
+                      class="cas-dossier__seg"
+                      [attr.data-nivel]="n.code"
+                      [class.cas-dossier__seg--on]="n.code <= currentPenalty.nivelCastigo"
+                    ></span>
+                  }
+                </span>
+              </div>
+              <dl class="cas-dossier__stats">
+                <div class="cas-dossier__stats-block">
+                  <dt class="cas-dossier__stats-term">Movimientos</dt>
+                  <dd class="cas-num cas-dossier__stats-value">{{ userHistory.length }}</dd>
+                </div>
+                <div class="cas-dossier__stats-block">
+                  <dt class="cas-dossier__stats-term">Sanciones</dt>
+                  <dd class="cas-num cas-dossier__stats-value">
+                    {{ countAction('APLICAR') + countAction('ACTUALIZAR') }}
+                  </dd>
+                </div>
+                <div class="cas-dossier__stats-block">
+                  <dt class="cas-dossier__stats-term">Retiradas</dt>
+                  <dd class="cas-num cas-dossier__stats-value">{{ countAction('LEVANTAR') }}</dd>
+                </div>
+              </dl>
+            </section>
+            @if (userHistory.length > 0) {
+              <ol class="cas-ledger" [attr.aria-busy]="isLoadingHistory">
+                @for (h of userHistory; track trackByHistoryId($index, h)) {
+                  <li
+                    class="cas-ledger__item"
+                    [attr.data-nivel]="h.newLevel"
+                    [attr.data-accion]="h.action"
+                  >
+                    <time
+                      class="cas-ledger__date"
+                      [attr.datetime]="h.recordedAt"
+                      [attr.title]="formatFullDate(h.recordedAt)"
+                    >
+                      <span class="cas-ledger__day cas-num">{{
+                        getDatePart(h.recordedAt, 'day')
+                      }}</span>
+                      <span class="cas-ledger__month">{{
+                        getDatePart(h.recordedAt, 'month')
+                      }}</span>
+                      <span class="cas-ledger__hour cas-num">{{
+                        getDatePart(h.recordedAt, 'time')
+                      }}</span>
+                    </time>
+                    <span class="cas-ledger__node" aria-hidden="true"></span>
+                    <div class="cas-ledger__body">
+                      <p class="cas-ledger__verb">
+                        {{ getActionDetail(h.action) || getActionLabel(h.action) }}
+                      </p>
+                      <p class="cas-ledger__change">
+                        <span class="cas-lvl" [attr.data-nivel]="h.previousLevel">{{
+                          h.previousLevelLabel
+                        }}</span>
+                        <svg
+                          class="cas-icon cas-icon--sm"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          viewBox="0 0 24 24"
+                          aria-label="pasa a"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
+                          />
+                        </svg>
+                        <span class="cas-lvl" [attr.data-nivel]="h.newLevel">{{
+                          h.newLevelLabel
+                        }}</span>
+                      </p>
+                      @if (h.reason) {
+                        <blockquote class="cas-ledger__motivo">{{ h.reason }}</blockquote>
+                      }
+                    </div>
+                  </li>
+                }
+              </ol>
+            } @else {
+              @if (isLoadingHistory) {
+                <div class="cas-skeleton" aria-busy="true" aria-label="Cargando historial">
+                  @for (s of [1, 2, 3]; track s) {
+                    <div class="cas-skeleton__row" aria-hidden="true">
+                      <span class="cas-skeleton__line cas-skeleton__line--sm"></span>
+                      <span class="cas-skeleton__line cas-skeleton__line--lg"></span>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="cas-empty__text">Aún no hay movimientos registrados.</p>
+              }
+            }
+          } @else {
+            <!-- Comprobante: confirma qué se aplicó y qué cambia para el ciudadano. -->
+            @if (appliedPenalty; as ok) {
+              <div class="cas-receipt" [attr.data-nivel]="ok.level" role="status">
+                <span class="cas-receipt__seal" aria-hidden="true">
+                  <svg
+                    class="cas-receipt__seal-icon"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.25"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="m4.5 12.75 6 6 9-13.5"
+                    />
+                  </svg>
+                </span>
+                <p class="cas-receipt__title">Sanción aplicada</p>
+                <p class="cas-receipt__level">
+                  <span class="cas-lvl" [attr.data-nivel]="ok.level">{{ ok.label }}</span>
+                </p>
+                <dl class="cas-receipt__facts">
+                  <div class="cas-receipt__facts-block">
+                    <dt class="cas-receipt__facts-term">Acceso a la app</dt>
+                    <dd class="cas-receipt__facts-value">
+                      {{
+                        ok.level === 1
+                          ? 'Conserva el acceso'
+                          : ok.level === 2
+                            ? 'Bloqueado' + (ok.hours ? ' ' + ok.hours + ' h' : '')
+                            : 'Revocado sin fecha de fin'
+                      }}
+                    </dd>
+                  </div>
+                  @if (ok.end) {
+                    <div class="cas-receipt__facts-block">
+                      <dt class="cas-receipt__facts-term">Vuelve a tener acceso</dt>
+                      <dd class="cas-num cas-receipt__facts-value">{{ formatDate(ok.end) }}</dd>
+                    </div>
+                  }
+                  <div class="cas-receipt__wide cas-receipt__facts-block">
+                    <dt class="cas-receipt__facts-term">Motivo registrado</dt>
+                    <dd class="cas-receipt__facts-value cas-receipt__wide-value">
+                      {{ ok.reason }}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            } @else {
+              @if (getNextLevelInfo(); as prox) {
+                <div class="cas-action-head">
+                  <h3 class="cas-action-head__title">Subir a {{ prox.title | lowercase }}</h3>
+                </div>
+              }
+              <ol class="cas-steps" aria-label="Escalera de sanciones">
+                @for (n of ladderLevels; track n) {
+                  <li
+                    class="cas-steps__item"
+                    [attr.data-nivel]="n.code"
+                    [class.cas-steps__item--done]="n.code <= currentPenalty.nivelCastigo"
+                    [class.cas-steps__item--current]="n.code === currentPenalty.nivelCastigo"
+                    [class.cas-steps__item--next]="
+                      canEscalate() && n.code === currentPenalty.proximoNivel
+                    "
+                    [attr.aria-current]="n.code === currentPenalty.nivelCastigo ? 'step' : null"
+                  >
+                    <span class="cas-steps__mark" aria-hidden="true">{{ n.code }}</span>
+                    <span class="cas-steps__title">{{ n.title }}</span>
+                    <span class="cas-steps__note">
+                      {{
+                        n.code === currentPenalty.nivelCastigo
+                          ? 'Actual'
+                          : canEscalate() && n.code === currentPenalty.proximoNivel
+                            ? 'Nuevo nivel'
+                            : n.consequence
+                      }}
+                    </span>
+                  </li>
+                }
+              </ol>
+              @if (canEscalate()) {
+                <div class="cas-form">
+                  <div class="cas-field">
+                    <label class="cas-field__label" for="castigo-motivo"
+                      ><span class="cas-field__num">1</span>Motivo de la sanción</label
+                    >
+                    <div class="cas-chips" role="group" aria-label="Motivos frecuentes">
+                      @for (m of frequentReasons; track m) {
+                        <button type="button" class="cas-chip" (click)="onUseReason(m)">
+                          {{ m }}
+                        </button>
+                      }
+                    </div>
+                    <textarea
+                      id="castigo-motivo"
+                      rows="3"
+                      class="civic-input cas-field__textarea"
+                      [(ngModel)]="formReason"
+                      maxlength="500"
+                      [attr.aria-invalid]="!!reasonError"
+                      [attr.aria-describedby]="reasonError ? 'penalties-reason-error' : null"
+                      placeholder="Qué hizo, cuándo y cómo se verificó"
+                    ></textarea>
+                    @if (reasonError) {
+                      <p
+                        id="penalties-reason-error"
+                        class="cas-alert cas-alert--error"
+                        role="alert"
+                        aria-live="assertive"
+                      >
+                        {{ reasonError }}
+                      </p>
+                    }
+                    <p class="cas-field__hint">
+                      <span>Obligatorio, mínimo 10 caracteres.</span>
+                      <span
+                        class="cas-num cas-field__counter"
+                        [class.cas-field__counter--ok]="formReason.trim().length >= 10"
+                        >{{ formReason.trim().length }}/500</span
+                      >
+                    </p>
+                  </div>
+                  @if (currentPenalty.proximoNivel === 2) {
+                    <div class="cas-field">
+                      <span class="cas-field__label" id="cas-duracion-label"
+                        ><span class="cas-field__num">2</span>Tiempo sin acceso a la app</span
+                      >
+                      <div
+                        class="cas-seg cas-seg--duration"
+                        role="group"
+                        aria-labelledby="cas-duracion-label"
+                      >
+                        @for (p of hourPresets; track p) {
+                          <button
+                            type="button"
+                            class="cas-seg__btn"
+                            [class.cas-seg__btn--active]="formBlockHours === p.hours"
+                            [attr.aria-pressed]="formBlockHours === p.hours"
+                            (click)="onSelectHourPreset(p.hours)"
+                          >
+                            {{ p.label }}
+                          </button>
+                        }
+                        <label class="cas-duration__custom">
+                          <input
+                            type="number"
+                            min="1"
+                            max="720"
+                            class="cas-duration__input"
+                            [(ngModel)]="formBlockHours"
+                            [attr.aria-invalid]="!!hoursError"
+                            [attr.aria-describedby]="hoursError ? 'penalties-hours-error' : null"
+                            aria-label="Horas personalizadas"
+                          />
+                          <span>horas</span>
+                        </label>
+                      </div>
+                      @if (hoursError) {
+                        <p
+                          id="penalties-hours-error"
+                          class="cas-alert cas-alert--error"
+                          role="alert"
+                          aria-live="assertive"
+                        >
+                          {{ hoursError }}
+                        </p>
+                      }
+                      <p class="cas-field__hint">
+                        Vuelve a tener acceso el
+                        <strong class="cas-num">{{ getEstimatedBlockEndDate() }}</strong>
+                      </p>
+                    </div>
+                  }
+                </div>
+              }
+              @if (isSuperAdmin && !canEscalate() && !isSaving) {
+                <p class="cas-alert cas-alert--warn">
+                  {{
+                    currentPenalty.proximoNivel
+                      ? 'Hay un bloqueo vigente. Quite la sanción actual antes de aplicar otra.'
+                      : 'Ya tiene la sanción más alta.'
+                  }}
+                </p>
+              }
+              @if (modalError) {
+                <p
+                  id="penalties-modal-error"
+                  class="cas-alert cas-alert--error"
+                  role="alert"
+                  aria-live="assertive"
+                >
+                  {{ modalError }}
+                </p>
+              }
+            }
+          }
+        </div>
+      }
+      @if (currentPenalty) {
+        <footer class="cas-modal__footer">
+          @if (appliedPenalty && !isHistoryModalOpen) {
+            <button
+              type="button"
+              class="cas-btn cas-btn--ghost"
+              (click)="onViewHistoryAfterApply()"
+            >
+              Ver historial
+            </button>
+            <button type="button" class="cas-btn cas-btn--primary" (click)="onClosePenaltyModal()">
+              Listo
+            </button>
+          } @else {
+            @if (!isHistoryModalOpen && canEscalate() && !canConfirmEscalation() && !isSaving) {
+              <p class="cas-modal__footer-hint">Escriba el motivo para continuar</p>
+            }
+            <button
+              type="button"
+              class="cas-btn cas-btn--ghost"
+              (click)="onClosePenaltyModal()"
+              [disabled]="isSaving"
+            >
+              {{ isHistoryModalOpen ? 'Cerrar' : 'Cancelar' }}
+            </button>
+            @if (canEscalate() && !isHistoryModalOpen && !appliedPenalty) {
+              <button
+                type="button"
+                class="cas-btn cas-btn--escalar"
+                [attr.data-next]="currentPenalty.proximoNivel"
+                (click)="onRunModalAction()"
+                [disabled]="isSaving || !canConfirmEscalation()"
+              >
+                {{ isSaving ? 'Guardando…' : confirmButtonText() }}
+                @if (!isSaving) {
+                  <span class="cas-btn__cap" aria-hidden="true">
+                    <svg
+                      class="cas-icon cas-icon--sm"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M12 19.5v-15m0 0-6 6m6-6 6 6"
+                      />
+                    </svg>
+                  </span>
+                }
+              </button>
+            }
+          }
+        </footer>
+      }
+    </div>
+  </div>
+}
+
+<!-- Modal: confirmación -->
+@if (confirmationModal) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop cas-modal-backdrop"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="castigo-confirm-title"
+    aria-describedby="castigo-confirm-desc"
+    appDialog
+    (dialogClose)="onCloseConfirmation()"
+  >
+    <div
+      class="civic-modal civic-modal--sm cas-confirm"
+      [attr.data-variante]="confirmationModal.variant || 'primary'"
+    >
+      <h2 id="castigo-confirm-title" class="cas-confirm__title">{{ confirmationModal.title }}</h2>
+      <p id="castigo-confirm-desc" class="cas-confirm__text">{{ confirmationModal.message }}</p>
+      <footer class="cas-confirm__footer">
+        <button type="button" class="cas-btn cas-btn--ghost" (click)="onCloseConfirmation()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="cas-btn"
+          [class.cas-btn--primary]="
+            !confirmationModal.variant || confirmationModal.variant === 'primary'
+          "
+          [class.cas-btn--ok]="confirmationModal.variant === 'ok'"
+          [class.cas-btn--danger]="confirmationModal.variant === 'danger'"
+          (click)="onConfirmAction()"
+        >
+          {{ confirmationModal.confirmLabel }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

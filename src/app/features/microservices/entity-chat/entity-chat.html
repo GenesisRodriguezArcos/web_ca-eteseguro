@@ -1,0 +1,394 @@
+<section class="chat-admin-page">
+  <!-- ══ HEADER ═════════════════════════════════════════════════════════════ -->
+  <header class="chat-admin-page__header">
+    <div>
+      <h1 class="chat-admin-page__title">Chat de Coordinación — Entidades</h1>
+      <p class="chat-admin-page__subtitle">
+        Comunicación en tiempo real para coordinación operativa entre entidades de emergencia
+      </p>
+    </div>
+    <button class="ca-btn ca-btn--primary" (click)="onLoadRooms()" [disabled]="isLoadingRooms()">
+      @if (isLoadingRooms()) {
+        Cargando...
+      } @else {
+        Actualizar
+      }
+    </button>
+  </header>
+
+  <!-- ══ TARJETAS DE RESUMEN CON DESCRIPCIÓN ═══════════════════════════════ -->
+  <div class="ca-stats">
+    <div class="ca-stat">
+      <div class="ca-stat__header">
+        <span class="ca-stat__value">{{ totalRooms() }}</span>
+        <span class="ca-stat__label">Total Salas</span>
+      </div>
+    </div>
+
+    <div class="ca-stat ca-stat--level1">
+      <div class="ca-stat__header">
+        <span class="ca-stat__pill">N1</span>
+        <div class="ca-stat__info">
+          <span class="ca-stat__value">{{ level1Total() }}</span>
+          <span class="ca-stat__label">Nivel 1 · Cat + Dist</span>
+        </div>
+      </div>
+      <p class="ca-stat__description">
+        Sala interna de una categoría en un distrito específico. Ej: todos los Bomberos de San
+        Vicente coordinando entre sí.
+      </p>
+    </div>
+
+    <div class="ca-stat ca-stat--level2">
+      <div class="ca-stat__header">
+        <span class="ca-stat__pill">N2</span>
+        <div class="ca-stat__info">
+          <span class="ca-stat__value">{{ level2Total() }}</span>
+          <span class="ca-stat__label">Nivel 2 · Distrital</span>
+        </div>
+      </div>
+      <p class="ca-stat__description">
+        Todas las entidades de emergencia de un distrito, sin importar su categoría. Coordinación
+        multiinstitucional local.
+      </p>
+    </div>
+
+    <div class="ca-stat ca-stat--level3">
+      <div class="ca-stat__header">
+        <span class="ca-stat__pill">N3</span>
+        <div class="ca-stat__info">
+          <span class="ca-stat__value">{{ level3Total() }}</span>
+          <span class="ca-stat__label">Nivel 3 · Provincial</span>
+        </div>
+      </div>
+      <p class="ca-stat__description">
+        Todas las entidades de una misma categoría en la provincia de Cañete. Coordinación
+        provincial de alto nivel.
+      </p>
+    </div>
+
+    <div class="ca-stat ca-stat--entities">
+      <div class="ca-stat__header">
+        <span class="ca-stat__value">{{ totalSyncedEntities() }}</span>
+        <span class="ca-stat__label">Entidades Sincronizadas</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ CUERPO PRINCIPAL ═══════════════════════════════════════════════════ -->
+  <div class="ca-body">
+    <!-- ── PANEL IZQUIERDO: LISTA DE SALAS ───────────────────────────────── -->
+    <div class="ca-panel ca-panel--left">
+      <!-- Filtros (sticky) -->
+      <div class="ca-filters">
+        <input
+          class="ca-search"
+          type="search"
+          placeholder="Buscar sala..."
+          [ngModel]="search()"
+          (ngModelChange)="onUpdateSearch($event)"
+          aria-label="Buscar sala de chat"
+        />
+        <div class="ca-tabs" role="tablist" aria-label="Filtrar por nivel" appTabList>
+          <button
+            type="button"
+            class="ca-tab"
+            [class.ca-tab--active]="levelFilter() === 'TODOS'"
+            (click)="onSelectFilter('TODOS')"
+            role="tab"
+            [attr.aria-selected]="levelFilter() === 'TODOS'"
+            [attr.tabindex]="levelFilter() === 'TODOS' ? 0 : -1"
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            class="ca-tab"
+            [class.ca-tab--active]="levelFilter() === 'LEVEL_1'"
+            (click)="onSelectFilter('LEVEL_1')"
+            role="tab"
+            [attr.aria-selected]="levelFilter() === 'LEVEL_1'"
+            [attr.tabindex]="levelFilter() === 'LEVEL_1' ? 0 : -1"
+          >
+            Nivel 1
+          </button>
+          <button
+            type="button"
+            class="ca-tab"
+            [class.ca-tab--active]="levelFilter() === 'LEVEL_2'"
+            (click)="onSelectFilter('LEVEL_2')"
+            role="tab"
+            [attr.aria-selected]="levelFilter() === 'LEVEL_2'"
+            [attr.tabindex]="levelFilter() === 'LEVEL_2' ? 0 : -1"
+          >
+            Nivel 2
+          </button>
+          <button
+            type="button"
+            class="ca-tab"
+            [class.ca-tab--active]="levelFilter() === 'LEVEL_3'"
+            (click)="onSelectFilter('LEVEL_3')"
+            role="tab"
+            [attr.aria-selected]="levelFilter() === 'LEVEL_3'"
+            [attr.tabindex]="levelFilter() === 'LEVEL_3' ? 0 : -1"
+          >
+            Nivel 3
+          </button>
+        </div>
+      </div>
+
+      <!-- Estado de carga / error -->
+      @if (isLoadingRooms()) {
+        <div class="ca-loading">
+          <span class="ca-spinner" aria-hidden="true"></span>
+          Cargando salas...
+        </div>
+      } @else if (roomsError()) {
+        <div class="ca-error" role="alert">
+          <strong>Error:</strong> {{ roomsError() }}
+          <button class="ca-link" (click)="onLoadRooms()">Reintentar</button>
+        </div>
+      } @else if (filteredRooms().length === 0) {
+        <p class="ca-empty">No se encontraron salas de chat.</p>
+      } @else {
+        <!-- Contenedor con scroll para la lista de salas -->
+        <div class="ca-rooms-scroll">
+          <ul class="ca-rooms" aria-label="Lista de salas de chat">
+            @for (room of filteredRooms(); track room.id) {
+              <li>
+                <button
+                  class="ca-room"
+                  [class.ca-room--selected]="selectedRoom()?.id === room.id"
+                  [class.ca-room--level1]="room.level === 'LEVEL_1'"
+                  [class.ca-room--level2]="room.level === 'LEVEL_2'"
+                  [class.ca-room--level3]="room.level === 'LEVEL_3'"
+                  (click)="onSelectRoom(room)"
+                  [attr.aria-pressed]="selectedRoom()?.id === room.id"
+                >
+                  <div class="ca-room__top">
+                    <span class="ca-room__name">{{ room.displayName }}</span>
+                    <div style="display: flex; align-items: center; gap: 0.4rem">
+                      @if (room.mensajesNoLeidos && room.mensajesNoLeidos > 0) {
+                        <span
+                          class="ca-room__unread"
+                          title="{{ room.mensajesNoLeidos }} mensajes no leídos"
+                        >
+                          {{ room.mensajesNoLeidos }}
+                        </span>
+                      }
+                      <span
+                        class="ca-badge"
+                        [class.ca-badge--level1]="room.level === 'LEVEL_1'"
+                        [class.ca-badge--level2]="room.level === 'LEVEL_2'"
+                        [class.ca-badge--level3]="room.level === 'LEVEL_3'"
+                      >
+                        {{ room.level ? room.level.replace('LEVEL_', 'NIVEL ') : 'N/A' }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Descripción legible del propósito de la sala -->
+                  <p class="ca-room__description">
+                    @if (room.level === 'LEVEL_1') {
+                      Coordinación interna: {{ room.category }} en {{ room.district }}
+                    } @else if (room.level === 'LEVEL_2') {
+                      Coordinación multiinstitucional en {{ room.district }}
+                    } @else {
+                      Coordinación provincial: {{ room.category }} de toda Cañete
+                    }
+                  </p>
+
+                  <div class="ca-room__meta">
+                    @if (room.category) {
+                      <span class="ca-chip">{{ room.category }}</span>
+                    }
+                    @if (room.district) {
+                      <span class="ca-chip">{{ room.district }}</span>
+                    }
+                    <span class="ca-chip ca-chip--count">
+                      {{ room.totalEntities }} entidad{{ room.totalEntities !== 1 ? 'es' : '' }}
+                    </span>
+                    <span
+                      class="ca-badge--small"
+                      [class.ca-badge--small-active]="room.isActive"
+                      [class.ca-badge--small-inactive]="!room.isActive"
+                    >
+                      {{ room.isActive ? 'Activa' : 'Inactiva' }}
+                    </span>
+                  </div>
+                </button>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <!-- ── PANEL DERECHO: CHAT DE MENSAJES ────────────────────────────────── -->
+    <div class="ca-panel ca-panel--right">
+      @if (!selectedRoom()) {
+        <div class="ca-empty--detail">
+          <svg
+            class="ca-empty__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 01-.825-.242m9.345-8.334a2.126 2.126 0 00-.476-.095 48.64 48.64 0 00-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0011.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155"
+            />
+          </svg>
+          <p class="ca-empty__text">
+            Selecciona una sala del panel izquierdo para ver los mensajes
+          </p>
+        </div>
+      } @else {
+        <div class="ca-detail">
+          <!-- Encabezado del chat -->
+          <div class="ca-detail__header">
+            <div>
+              <h2 class="ca-detail__title">{{ selectedRoom()!.displayName }}</h2>
+              <p class="ca-detail__subtitle">
+                @if (selectedRoom()!.level === 'LEVEL_1') {
+                  {{ selectedRoom()!.category }} en {{ selectedRoom()!.district }}
+                } @else if (selectedRoom()!.level === 'LEVEL_2') {
+                  Todas las entidades de {{ selectedRoom()!.district }}
+                } @else {
+                  {{ selectedRoom()!.category }} de toda la provincia
+                }
+              </p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center">
+              <span class="ca-detail__count"> {{ activeParticipants() }} activos </span>
+            </div>
+          </div>
+
+          <!-- Indicador de usuarios escribiendo -->
+          @if (typingUsers().length > 0) {
+            <div class="ca-typing">
+              <span class="ca-typing__text">
+                @if (typingUsers().length === 1) {
+                  {{ typingUsers()[0] }} está escribiendo
+                } @else if (typingUsers().length === 2) {
+                  {{ typingUsers()[0] }} y {{ typingUsers()[1] }} están escribiendo
+                } @else {
+                  {{ typingUsers().length }} usuarios están escribiendo
+                }
+              </span>
+              <span class="ca-typing__dots">
+                <span class="ca-typing__dots-text">.</span
+                ><span class="ca-typing__dots-text">.</span
+                ><span class="ca-typing__dots-text">.</span>
+              </span>
+            </div>
+          }
+
+          <!-- Área de mensajes -->
+          <div class="ca-scroll" #chatScroll>
+            @if (isLoadingMessages()) {
+              <div class="ca-loading">
+                <span class="ca-spinner" aria-hidden="true"></span>
+                Cargando mensajes...
+              </div>
+            } @else if (messages().length === 0) {
+              <div class="ca-empty--messages">
+                <svg
+                  class="ca-empty__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+                  />
+                </svg>
+                <p class="ca-empty__text">No hay mensajes aún. Sé el primero en escribir!</p>
+              </div>
+            } @else {
+              <div class="ca-messages">
+                @for (message of messages(); track message.id) {
+                  <div class="ca-message">
+                    <div class="ca-message__avatar">
+                      {{ message.senderName.charAt(0).toUpperCase() }}
+                    </div>
+                    <div class="ca-message__content">
+                      <div class="ca-message__header">
+                        <span class="ca-message__sender">{{ message.senderName }}</span>
+                        <span class="ca-message__time">{{
+                          formatMessageTime(message.createdAt)
+                        }}</span>
+                      </div>
+                      <p class="ca-message__text">{{ message.message }}</p>
+                      @if (message.editedAt) {
+                        <span class="ca-message__edited">(editado)</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Área de entrada de mensaje -->
+          <div class="ca-composer">
+            <div class="ca-composer__field">
+              <textarea
+                [ngModel]="newMessage()"
+                (ngModelChange)="onMessageInput($event)"
+                placeholder="Escribe un mensaje..."
+                rows="1"
+                class="ca-composer__input"
+                (keydown.enter)="onEnterPress($any($event))"
+                [disabled]="isSendingMessage()"
+              >
+              </textarea>
+              <button
+                type="button"
+                (click)="onSendMessage()"
+                [disabled]="!newMessage().trim() || isSendingMessage()"
+                class="ca-composer__send"
+                aria-label="Enviar mensaje"
+              >
+                @if (isSendingMessage()) {
+                  <svg
+                    class="ca-btn__icon ca-btn__icon--spin"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                    />
+                  </svg>
+                } @else {
+                  <svg class="ca-btn__icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+                    />
+                  </svg>
+                }
+              </button>
+            </div>
+            <p class="ca-composer__hint">
+              Presiona <kbd class="ca-composer__hint-key">Enter</kbd> para enviar ·
+              <kbd class="ca-composer__hint-key">Shift + Enter</kbd> para nueva línea
+            </p>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,23 @@
+{
+  "version": "antes",
+  "peticiones": [
+    {
+      "metodo": "POST",
+      "ruta": "/canete-seguro/api/incidents/manual",
+      "cuerpo": {
+        "severity": "ALTA",
+        "location": {
+          "lat": -13.082822414159123,
+          "lng": -76.37060165405275
+        }
+      }
+    }
+  ],
+  "consola": [
+    "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+    "Error al crear incidencia: [object HttpErrorResponse]"
+  ],
+  "sseRecibido": false,
+  "modalTieneTipo": false,
+  "botonTras8s": ["Creando..."]
+}

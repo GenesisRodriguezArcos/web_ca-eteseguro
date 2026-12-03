@@ -1,0 +1,597 @@
+<div class="space-y-6">
+  <!-- ENCABEZADO -->
+  <header class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 mb-1">
+        <span
+          class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-red-100 text-red-700 shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path
+              fill-rule="evenodd"
+              d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l6.518 11.59c.75 1.335-.213 2.98-1.742 2.98H3.482c-1.53 0-2.493-1.645-1.743-2.98L8.257 3.1zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 102 0V6a1 1 0 00-1-1z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </span>
+        <h1 class="text-xl font-black text-gray-900 tracking-tight">
+          Centro de Gestión de Emergencias
+        </h1>
+      </div>
+      <p class="text-[12px] text-gray-700 font-medium">
+        @if (isAdmin()) {
+          Vista global · Mostrando incidentes de todas las entidades y operadores.
+        } @else {
+          Vista de entidad · Emergencias asignadas a tu entidad
+          @if (currentEntityType()) {
+            ({{ currentEntityType() }})
+          }
+          .
+        }
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Botón de notificaciones -->
+      <button
+        type="button"
+        (click)="onOpenNotifications()"
+        class="relative inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 active:bg-gray-100 transition-colors shadow-sm"
+      >
+        <span aria-hidden="true" class="material-symbols-outlined text-[16px]">notifications</span>
+        Historial
+        @if (notificationsCount() > 0) {
+          <span
+            class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full border-2 border-white"
+          >
+            {{ notificationsCount() }}
+          </span>
+        }
+      </button>
+
+      <button
+        type="button"
+        (click)="onLoadData()"
+        [disabled]="isLoading()"
+        aria-label="Refrescar lista de incidentes"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold text-gray-700 bg-white border border-gray-200 hover:bg-gray-50 active:bg-gray-100 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <svg
+          class="w-4 h-4"
+          [class.animate-spin]="isLoading()"
+          fill="currentColor"
+          viewBox="0 0 20 20"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        {{ isLoading() ? 'Cargando' : 'Refrescar' }}
+      </button>
+
+      <button
+        type="button"
+        (click)="onCreateIncident()"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-[12px] font-bold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm"
+      >
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <path
+            fill-rule="evenodd"
+            d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        Nueva Incidencia
+      </button>
+    </div>
+  </header>
+
+  <!-- TILES RESUMEN -->
+  <section class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div
+      class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm hover:border-gray-300 transition-colors"
+    >
+      <p class="text-[10px] uppercase tracking-wider text-gray-600 font-bold">Total Entidad</p>
+      <p class="text-2xl font-black text-gray-900 mt-1">{{ incidents().length }}</p>
+    </div>
+
+    <div
+      appKeyClick
+      (click)="onChangeTab('PENDIENTES')"
+      class="bg-white border rounded-2xl p-4 shadow-sm cursor-pointer transition-all"
+      [ngClass]="
+        activeTab() === 'PENDIENTES'
+          ? 'border-amber-400 ring-2 ring-amber-100 bg-amber-50/30'
+          : 'border-amber-200 hover:border-amber-300'
+      "
+    >
+      <div class="flex items-center justify-between">
+        <p class="text-[10px] uppercase tracking-wider text-amber-700 font-bold">
+          Por Atender / Pendientes
+        </p>
+        @if (pendingCount() > 0) {
+          <span class="flex h-2 w-2 relative">
+            <span
+              class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"
+            ></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+          </span>
+        }
+      </div>
+      <p class="text-2xl font-black text-amber-700 mt-1">{{ pendingCount() }}</p>
+    </div>
+
+    <div
+      appKeyClick
+      (click)="onChangeTab('MIS_INCIDENTES')"
+      class="bg-white border rounded-2xl p-4 shadow-sm cursor-pointer transition-all"
+      [ngClass]="
+        activeTab() === 'MIS_INCIDENTES'
+          ? 'border-blue-400 ring-2 ring-blue-100 bg-blue-50/30'
+          : 'border-blue-200 hover:border-blue-300'
+      "
+    >
+      <p class="text-[10px] uppercase tracking-wider text-blue-600 font-bold">
+        {{ isAdmin() ? 'Asignados en Gestión' : 'Mis Asignados' }}
+      </p>
+      <p class="text-2xl font-black text-blue-700 mt-1">{{ myIncidentsCount() }}</p>
+    </div>
+
+    <div
+      appKeyClick
+      (click)="onChangeTab('HISTORIAL')"
+      class="bg-white border rounded-2xl p-4 shadow-sm cursor-pointer transition-all"
+      [ngClass]="
+        activeTab() === 'HISTORIAL'
+          ? 'border-emerald-400 ring-2 ring-emerald-100 bg-emerald-50/30'
+          : 'border-emerald-200 hover:border-emerald-300'
+      "
+    >
+      <p class="text-[10px] uppercase tracking-wider text-emerald-700 font-bold">
+        Cerrados / Resueltos
+      </p>
+      <p class="text-2xl font-black text-emerald-700 mt-1">{{ historyCount() }}</p>
+    </div>
+  </section>
+
+  <!-- PESTAÑAS PRINCIPALES DEL LISTADO -->
+  <div
+    class="flex items-center gap-2 p-1.5 bg-gray-100/90 rounded-2xl border border-gray-200/80 w-full sm:w-fit"
+  >
+    <!-- Pestaña 1: Pendientes -->
+    <button
+      type="button"
+      (click)="onChangeTab('PENDIENTES')"
+      class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all"
+      [ngClass]="
+        activeTab() === 'PENDIENTES'
+          ? 'bg-white text-amber-900 shadow-sm border border-gray-200/60'
+          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
+      "
+    >
+      <span
+        aria-hidden="true"
+        class="material-symbols-outlined text-[18px]"
+        [ngClass]="activeTab() === 'PENDIENTES' ? 'text-amber-600' : 'text-gray-600'"
+      >
+        pending_actions
+      </span>
+      <span>Por Atender / Sin Operador</span>
+      <span
+        class="inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 rounded-full text-[11px] font-extrabold"
+        [ngClass]="
+          activeTab() === 'PENDIENTES'
+            ? pendingCount() > 0
+              ? 'bg-amber-100 text-amber-800'
+              : 'bg-gray-100 text-gray-600'
+            : 'bg-gray-200 text-gray-700'
+        "
+      >
+        {{ pendingCount() }}
+      </span>
+    </button>
+
+    <!-- Pestaña 2: Mis Incidentes Asignados -->
+    <button
+      type="button"
+      (click)="onChangeTab('MIS_INCIDENTES')"
+      class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all"
+      [ngClass]="
+        activeTab() === 'MIS_INCIDENTES'
+          ? 'bg-white text-blue-900 shadow-sm border border-gray-200/60'
+          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
+      "
+    >
+      <span
+        aria-hidden="true"
+        class="material-symbols-outlined text-[18px]"
+        [ngClass]="activeTab() === 'MIS_INCIDENTES' ? 'text-blue-600' : 'text-gray-600'"
+      >
+        assignment_ind
+      </span>
+      <span>{{ isAdmin() ? 'Incidentes Asignados' : 'Mis Incidentes Asignados' }}</span>
+      <span
+        class="inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 rounded-full text-[11px] font-extrabold"
+        [ngClass]="
+          activeTab() === 'MIS_INCIDENTES'
+            ? myIncidentsCount() > 0
+              ? 'bg-blue-100 text-blue-800'
+              : 'bg-gray-100 text-gray-600'
+            : 'bg-gray-200 text-gray-700'
+        "
+      >
+        {{ myIncidentsCount() }}
+      </span>
+    </button>
+
+    <!-- Pestaña 3: Historial -->
+    <button
+      type="button"
+      (click)="onChangeTab('HISTORIAL')"
+      class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-[13px] font-bold transition-all"
+      [ngClass]="
+        activeTab() === 'HISTORIAL'
+          ? 'bg-white text-emerald-900 shadow-sm border border-gray-200/60'
+          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
+      "
+    >
+      <span
+        aria-hidden="true"
+        class="material-symbols-outlined text-[18px]"
+        [ngClass]="activeTab() === 'HISTORIAL' ? 'text-emerald-600' : 'text-gray-600'"
+      >
+        history
+      </span>
+      <span>Historial</span>
+      <span
+        class="inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 rounded-full text-[11px] font-extrabold"
+        [ngClass]="
+          activeTab() === 'HISTORIAL'
+            ? historyCount() > 0
+              ? 'bg-emerald-100 text-emerald-800'
+              : 'bg-gray-100 text-gray-600'
+            : 'bg-gray-200 text-gray-700'
+        "
+      >
+        {{ historyCount() }}
+      </span>
+    </button>
+  </div>
+
+  <!-- FILTROS -->
+  <section class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="col-span-1 lg:col-span-2">
+        <label class="text-[10px] uppercase tracking-wider text-gray-600 font-bold">Buscar</label>
+        <input
+          type="text"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="onSearchTermChange($event)"
+          placeholder="Código, dirección, operador o entidad..."
+          class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-200 text-[13px] focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+        />
+      </div>
+
+      <div>
+        <label class="text-[10px] uppercase tracking-wider text-gray-600 font-bold"
+          >Tipo de alerta</label
+        >
+        <select
+          [ngModel]="typeFilter()"
+          (ngModelChange)="onTypeFilterChange($event)"
+          class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-200 text-[13px] bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+        >
+          <option value="TODOS">Todos</option>
+          @for (t of emergencyTypes(); track trackByValue($index, t)) {
+            <option [value]="t.value">{{ getEmergencyIcon(t.value) }} {{ t.label }}</option>
+          }
+        </select>
+      </div>
+
+      @if (isAdmin()) {
+        <div>
+          <label class="text-[10px] uppercase tracking-wider text-gray-600 font-bold"
+            >Tipo de entidad</label
+          >
+          <select
+            [ngModel]="entityTypeFilter()"
+            (ngModelChange)="onEntityTypeFilterChange($event)"
+            class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-200 text-[13px] bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+          >
+            @for (te of entityTypes(); track trackByValue($index, te)) {
+              <option [value]="te.value">
+                {{ te.label }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+
+      <div>
+        <label class="text-[10px] uppercase tracking-wider text-gray-600 font-bold">Estado</label>
+        <select
+          [ngModel]="statusFilter()"
+          (ngModelChange)="onStatusFilterChange($event)"
+          class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-200 text-[13px] bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+        >
+          @for (e of incidentStatuses(); track trackByValue($index, e)) {
+            <option [value]="e.value">
+              {{ e.label }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label class="text-[10px] uppercase tracking-wider text-gray-600 font-bold">Gravedad</label>
+        <select
+          [ngModel]="severityFilter()"
+          (ngModelChange)="onSeverityFilterChange($event)"
+          class="mt-1 w-full px-3 py-2 rounded-xl border border-gray-200 text-[13px] bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
+        >
+          @for (g of severities(); track trackByValue($index, g)) {
+            <option [value]="g.value">
+              {{ g.label }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="flex justify-end mt-3">
+      <button
+        type="button"
+        (click)="onClearFilters()"
+        class="text-[11px] font-bold text-gray-700 hover:text-gray-700 px-2 py-1 rounded-lg hover:bg-gray-50 transition-colors"
+      >
+        Limpiar filtros
+      </button>
+    </div>
+  </section>
+
+  <!-- LISTADO -->
+  <section class="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+    <!-- Loading -->
+    @if (isLoading()) {
+      <div class="p-12 text-center">
+        <div
+          class="inline-block w-8 h-8 border-3 border-blue-200 border-t-blue-600 rounded-full animate-spin"
+        ></div>
+        <p class="mt-3 text-[12px] font-semibold text-gray-700">Cargando incidentes...</p>
+      </div>
+    }
+
+    <!-- Error -->
+    @if (!isLoading() && hasLoadingError()) {
+      <div class="p-12 text-center">
+        <div
+          class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-50 text-red-700 mb-3"
+        >
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+            <path
+              fill-rule="evenodd"
+              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </div>
+        <p class="text-[13px] font-bold text-gray-700">No se pudo cargar la lista</p>
+        <p class="text-[12px] text-gray-700 mt-1">Verifica tu conexión y vuelve a intentarlo.</p>
+      </div>
+    }
+
+    <!-- Vacío -->
+    @if (!isLoading() && !hasLoadingError() && filteredIncidents().length === 0) {
+      <div class="p-12 text-center">
+        <div
+          class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-gray-100 text-gray-600 mb-3"
+        >
+          <span aria-hidden="true" class="material-symbols-outlined text-[28px]">
+            {{ activeTab() === 'PENDIENTES' ? 'task_alt' : 'inbox' }}
+          </span>
+        </div>
+        <p class="text-[14px] font-bold text-gray-800">
+          {{
+            activeTab() === 'PENDIENTES'
+              ? 'No hay incidentes pendientes'
+              : 'Sin incidentes asignados'
+          }}
+        </p>
+        <p class="text-[12px] text-gray-700 mt-1 max-w-md mx-auto">
+          @if (activeTab() === 'PENDIENTES') {
+            {{
+              incidents().length === 0
+                ? 'Aún no hay incidentes registrados para tu entidad.'
+                : pendingCount() === 0
+                  ? '¡Excelente! Todos los incidentes recibidos ya han sido tomados o verificados por los operadores.'
+                  : 'Ningún incidente pendiente coincide con los filtros aplicados.'
+            }}
+          }
+          @if (activeTab() === 'MIS_INCIDENTES') {
+            {{
+              myIncidentsCount() === 0
+                ? 'Actualmente no tienes incidentes a tu cargo. Puedes tomar uno desde la pestaña "Por Atender".'
+                : 'Ninguno de tus incidentes asignados coincide con los filtros aplicados.'
+            }}
+          }
+          @if (activeTab() === 'HISTORIAL') {
+            {{
+              historyCount() === 0
+                ? 'No hay incidentes cerrados en el historial.'
+                : 'Ningún incidente del historial coincide con los filtros aplicados.'
+            }}
+          }
+        </p>
+      </div>
+    }
+
+    <!-- Contenedor Listado (Desktop Tabla + Mobile Cards) -->
+    @if (!isLoading() && !hasLoadingError() && filteredIncidents().length > 0) {
+      <div>
+        <!-- Vista Compacta: Tarjetas (< 1280px y zoom 200% sin scroll horizontal) -->
+        <div class="block xl:hidden divide-y divide-gray-100">
+          @for (inc of filteredIncidents(); track trackByIncidentId($index, inc)) {
+            <div
+              appKeyClick
+              (click)="onOpenDetail(inc)"
+              class="p-4 hover:bg-blue-50/40 active:bg-blue-50 transition-colors cursor-pointer space-y-2.5"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-mono font-bold text-gray-900 text-sm">
+                  {{ inc.trackingCode }}
+                </span>
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border"
+                  [ngClass]="inc._statusClassName"
+                >
+                  {{ inc._statusLabel }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2 text-xs font-semibold text-gray-800">
+                <span aria-hidden="true" class="text-base material-symbols-outlined text-gray-700">
+                  {{ inc._typeIcon }}
+                </span>
+                <span>{{ inc._typeLabel }}</span>
+              </div>
+              <div
+                class="flex items-center justify-between text-[11px] pt-1 border-t border-gray-50"
+              >
+                <span
+                  class="inline-flex items-center px-2 py-0.5 rounded-md font-bold border"
+                  [ngClass]="inc._visualSeverityClassName"
+                >
+                  {{ inc._visualSeverityLabel }}
+                </span>
+                <div class="flex items-center gap-1.5 text-gray-700 font-medium">
+                  <span aria-hidden="true" class="material-symbols-outlined text-[13px]"
+                    >schedule</span
+                  >
+                  {{ inc._formattedDate }}
+                </div>
+              </div>
+              <div class="pt-1">
+                @if (inc._isPending) {
+                  <span
+                    class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                    Sin tomar por operador
+                  </span>
+                }
+                @if (!inc._isPending) {
+                  <span
+                    class="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined text-[12px]"
+                      >person</span
+                    >
+                    {{ inc.assignedOperator?.fullName || 'Operador Asignado' }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        <!-- Vista Escritorio Amplio: Tabla Fluida (>= 1280px sin min-width fijo) -->
+        <div class="hidden xl:block">
+          <div class="w-full min-w-0 text-[13px]">
+            <div
+              class="grid grid-cols-12 gap-4 px-6 py-3 bg-gray-50 border-b border-gray-200 text-[10px] uppercase tracking-wider text-gray-700 font-bold"
+            >
+              <div class="col-span-2 text-left pl-2">Código</div>
+              <div class="col-span-3 text-left">Tipo de Emergencia</div>
+              <div class="col-span-2 text-left">Gravedad</div>
+              <div class="col-span-2 text-left">Estado</div>
+              <div class="col-span-3 text-right pr-4">Operador / Fecha</div>
+            </div>
+            <div class="divide-y divide-gray-100">
+              @for (inc of filteredIncidents(); track trackByIncidentId($index, inc)) {
+                <div
+                  appKeyClick
+                  (click)="onOpenDetail(inc)"
+                  class="grid grid-cols-12 gap-4 px-6 py-3.5 items-center hover:bg-blue-50/40 transition-colors cursor-pointer group"
+                >
+                  <!-- Código -->
+                  <div class="col-span-2 pl-2">
+                    <span
+                      class="font-mono font-bold text-gray-800 group-hover:text-blue-700 transition-colors"
+                    >
+                      {{ inc.trackingCode }}
+                    </span>
+                  </div>
+                  <!-- Tipo -->
+                  <div class="col-span-3 flex items-center gap-2 lg:truncate">
+                    <span
+                      aria-hidden="true"
+                      class="text-base material-symbols-outlined text-gray-600 group-hover:text-blue-600 transition-colors"
+                    >
+                      {{ inc._typeIcon }}
+                    </span>
+                    <span class="font-semibold text-gray-700 lg:truncate">{{
+                      inc._typeLabel
+                    }}</span>
+                  </div>
+                  <!-- Gravedad -->
+                  <div class="col-span-2 flex items-center justify-start">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border"
+                      [ngClass]="inc._visualSeverityClassName"
+                    >
+                      {{ inc._visualSeverityLabel }}
+                    </span>
+                  </div>
+                  <!-- Estado -->
+                  <div class="col-span-2 flex items-center justify-start">
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border"
+                      [ngClass]="inc._statusClassName"
+                    >
+                      {{ inc._statusLabel }}
+                    </span>
+                  </div>
+                  <!-- Operador / Fecha -->
+                  <div class="col-span-3 flex flex-col items-end justify-center pr-4">
+                    <div
+                      class="flex items-center gap-1.5 text-gray-600 text-[12px] font-medium whitespace-nowrap"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined text-[14px] text-gray-600"
+                        >schedule</span
+                      >
+                      {{ inc._formattedDate }}
+                    </div>
+                    <!-- Badge asignación -->
+                    <div class="mt-1">
+                      @if (inc._isPending) {
+                        <span
+                          class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"
+                        >
+                          <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                          Sin tomar
+                        </span>
+                      }
+                      @if (!inc._isPending) {
+                        <span
+                          class="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded"
+                        >
+                          <span aria-hidden="true" class="material-symbols-outlined text-[12px]"
+                            >person</span
+                          >
+                          {{ inc.assignedOperator?.fullName || 'Operador Asignado' }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+</div>

@@ -1,0 +1,116 @@
+@if (isOpen()) {
+  <div
+    style="
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 999999;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    "
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="incident-history-title"
+    appDialog
+    (dialogClose)="onClose()"
+  >
+    <div
+      class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-gray-200 overflow-hidden flex flex-col max-h-[80vh]"
+    >
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <div>
+          <h3
+            id="incident-history-title"
+            class="text-lg font-black text-gray-900 mt-0.5 flex items-center gap-2"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined text-gray-600 text-xl"
+              >history</span
+            >
+            Historial de Eventos
+          </h3>
+        </div>
+        <button
+          aria-label="Cerrar"
+          type="button"
+          (click)="onClose()"
+          class="w-8 h-8 rounded-full bg-white border shadow-sm hover:bg-gray-100 flex items-center justify-center text-gray-600 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path
+              fill-rule="evenodd"
+              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-3">
+        @if (notifications().length === 0) {
+          <div class="text-center py-6 text-gray-600 text-sm">No hay notificaciones recientes.</div>
+        } @else {
+          @for (noti of notifications(); track noti.id || noti.codigo || $index) {
+            <div
+              class="bg-white border border-gray-100 rounded-xl p-4 shadow-sm hover:shadow-md transition-shadow text-left"
+            >
+              <div class="flex justify-between items-start mb-2">
+                <span
+                  class="text-[10px] font-bold px-2.5 py-1 rounded-md text-white"
+                  [ngClass]="{
+                    'bg-red-500': noti.gravedad === 'ALTA',
+                    'bg-yellow-500': noti.gravedad === 'MEDIA',
+                    'bg-green-500': noti.gravedad === 'BAJA',
+                    'bg-blue-600': noti.gravedad === 'CHAT' || !noti.gravedad
+                  }"
+                >
+                  {{ noti.gravedad || 'INFO' }}
+                </span>
+                <span
+                  class="text-[11px] font-medium text-gray-600 bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100"
+                  >{{ noti.hora | date: 'shortTime' }}</span
+                >
+              </div>
+              <h4 class="font-bold text-sm text-gray-800 mt-2 leading-tight">{{ noti.titulo }}</h4>
+              @if (noti.mensaje) {
+                <p class="text-xs text-gray-600 mt-1 lg:line-clamp-2">{{ noti.mensaje }}</p>
+              }
+              <div class="flex justify-between items-center mt-3 pt-3 border-t border-gray-50">
+                <span
+                  class="text-xs font-mono text-gray-600 bg-gray-100 px-2 py-1 rounded-md font-semibold"
+                  >{{ noti.codigo }}</span
+                >
+                @if (noti.gravedad !== 'CHAT') {
+                  <span
+                    class="text-[11px] font-bold text-gray-600 flex items-center gap-1.5 bg-gray-50 px-2 py-1 rounded-md"
+                    title="Alertas asociadas"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined text-[14px]"
+                      >warning</span
+                    >
+                    {{ noti.alertasCount || 0 }}
+                  </span>
+                } @else {
+                  <span
+                    class="text-[11px] font-bold text-blue-600 flex items-center gap-1 bg-blue-50 px-2 py-1 rounded-md"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined text-[14px]"
+                      >forum</span
+                    >
+                    Sala de Crisis
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,9 @@
+<span
+  class="sancion-chip"
+  [class.sancion-chip--sm]="size() === 'sm'"
+  [attr.data-nivel]="normalizedLevel()"
+  [attr.title]="text()"
+>
+  <span class="sancion-chip__mark" aria-hidden="true">{{ normalizedLevel() }}</span>
+  <span class="sancion-chip__label">{{ text() }}</span>
+</span>

@@ -1,0 +1,224 @@
+@if (isOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="incident-create-title"
+    appDialog
+    (dialogClose)="onClose()"
+  >
+    <div
+      class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-gray-200 overflow-y-auto flex flex-col max-h-[90dvh]"
+    >
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-wider font-bold text-gray-600">
+            Nueva Incidencia
+          </p>
+          <h3
+            id="incident-create-title"
+            class="text-lg font-black text-gray-900 mt-0.5 flex items-center gap-2"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined text-blue-600 text-xl"
+              >add_alert</span
+            >
+            Registrar Incidencia Manual
+          </h3>
+        </div>
+        <button
+          aria-label="Cerrar"
+          type="button"
+          (click)="onClose()"
+          class="w-8 h-8 rounded-full bg-white border shadow-sm hover:bg-gray-100 flex items-center justify-center text-gray-600 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path
+              fill-rule="evenodd"
+              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+              clip-rule="evenodd"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 min-h-32 overflow-y-auto p-6 space-y-5">
+        <!-- Tipo de Emergencia -->
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider font-bold text-gray-600 mb-2">
+            Tipo de Emergencia
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            @for (t of emergencyTypes; track t.v) {
+              <button
+                type="button"
+                (click)="onSelectEmergencyType(t.v)"
+                [attr.aria-label]="'Seleccionar tipo de emergencia: ' + t.label"
+                [attr.aria-pressed]="formState().emergencyType === t.v"
+                class="flex flex-col items-center justify-center p-2 rounded-xl border text-xs font-semibold transition-all gap-1 text-center"
+                [ngClass]="
+                  formState().emergencyType === t.v
+                    ? 'border-blue-600 bg-blue-50 text-blue-700 font-bold ring-2 ring-blue-500/20'
+                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                "
+              >
+                <span aria-hidden="true" class="material-symbols-outlined text-lg">{{
+                  t.icon
+                }}</span>
+                <span class="lg:truncate w-full">{{ t.label }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Gravedad -->
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider font-bold text-gray-600 mb-2"
+            >Nivel de Gravedad</label
+          >
+          <div class="grid grid-cols-3 gap-3">
+            @for (g of severities; track g.v) {
+              <button
+                type="button"
+                (click)="onSelectSeverity(g.v)"
+                [attr.aria-label]="'Seleccionar nivel de gravedad: ' + g.label"
+                [attr.aria-pressed]="formState().severityLevel === g.v"
+                class="flex items-center justify-center gap-2 py-3 rounded-xl border-2 font-bold text-sm transition-all"
+                [ngClass]="
+                  formState().severityLevel === g.v
+                    ? g.cls + ' ring-2 ring-offset-1'
+                    : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                "
+              >
+                <span class="w-2.5 h-2.5 rounded-full" [ngClass]="g.dot"></span>
+                {{ g.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Descripción / Detalle Opcional -->
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider font-bold text-gray-600 mb-2">
+            Descripción / Observaciones (Opcional)
+          </label>
+          <textarea
+            [ngModel]="formState().description"
+            (ngModelChange)="onDescriptionChange($event)"
+            rows="2"
+            maxlength="1000"
+            placeholder="Ingrese detalles u observaciones iniciales del incidente reportado..."
+            class="w-full text-xs rounded-xl border border-gray-300 p-2.5 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 resize-none text-gray-700"
+          ></textarea>
+        </div>
+
+        <!-- Mapa -->
+        <div>
+          <p
+            id="incident-create-location-label"
+            class="block text-[11px] uppercase tracking-wider font-bold text-gray-600 mb-2"
+          >
+            Ubicación del Incidente
+            <span class="ml-2 font-normal text-gray-600 normal-case"
+              >Haz clic en el mapa para marcar el punto exacto</span
+            >
+          </p>
+
+          <div
+            role="group"
+            aria-labelledby="incident-create-location-label"
+            [attr.aria-describedby]="
+              formState().hasTriedSubmit && !formState().selectedLocation.lat
+                ? 'incident-create-location-error'
+                : null
+            "
+            class="relative w-full h-72 rounded-xl overflow-hidden border-2 transition-colors"
+            [ngClass]="
+              formState().selectedLocation.lat
+                ? 'border-blue-400'
+                : formState().hasTriedSubmit
+                  ? 'border-red-400 ring-2 ring-red-100'
+                  : 'border-gray-200'
+            "
+          >
+            <app-osm-map
+              height="100%"
+              [center]="formState().mapCenter"
+              [zoom]="13"
+              (mapClick)="onMapClick($event)"
+              [markers]="
+                formState().selectedLocation.lat && formState().selectedLocation.lng
+                  ? [
+                      {
+                        lat: formState().selectedLocation.lat!,
+                        lng: formState().selectedLocation.lng!,
+                        title: 'Punto de incidente',
+                        color: '#dc2626'
+                      }
+                    ]
+                  : []
+              "
+            />
+          </div>
+
+          <div class="mt-2 flex items-center gap-4 text-[12px]">
+            @if (formState().selectedLocation.lat) {
+              <div class="flex items-center gap-2 text-blue-600 font-semibold">
+                <span aria-hidden="true" class="material-symbols-outlined text-base"
+                  >location_on</span
+                >
+                Lat: {{ formState().selectedLocation.lat | number: '1.5-5' }} &nbsp; Lng:
+                {{ formState().selectedLocation.lng | number: '1.5-5' }}
+              </div>
+            } @else {
+              <span class="text-gray-600 flex items-center gap-1">
+                <span aria-hidden="true" class="material-symbols-outlined text-base"
+                  >touch_app</span
+                >
+                Toca el mapa para seleccionar la ubicación
+              </span>
+            }
+          </div>
+          @if (formState().hasTriedSubmit && !formState().selectedLocation.lat) {
+            <p
+              id="incident-create-location-error"
+              class="text-red-700 text-[11px] font-bold flex items-center gap-1 mt-1.5 animate-pulse"
+              role="alert"
+              aria-live="assertive"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined text-sm">error</span>
+              Es obligatorio seleccionar un punto en el mapa para ubicar el incidente.
+            </p>
+          }
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div
+        class="px-6 py-4 border-t border-gray-200 bg-gray-50 flex items-center justify-end gap-3"
+      >
+        <button
+          type="button"
+          (click)="onClose()"
+          class="px-5 py-2 rounded-xl bg-white border border-gray-300 text-gray-700 font-bold text-sm hover:bg-gray-50 transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="onConfirm()"
+          [disabled]="isSaving() || !formState().selectedLocation.lat || !formState().severityLevel"
+          class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+        >
+          @if (isSaving()) {
+            <span
+              class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"
+            ></span>
+          }
+          {{ isSaving() ? 'Creando...' : 'Crear Incidencia' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,532 @@
+<div class="civic-page dashboard">
+  <header class="dashboard__header">
+    <div class="dashboard__header-top">
+      <div>
+        <h1 class="dashboard__header-title">Resumen operativo</h1>
+        <p class="dashboard__header-lead">
+          @if (isEntityScoped) {
+            Recursos y operaciones de tu entidad registrada.
+          } @else if (isAdmin) {
+            Entidades y recursos del distrito.
+          } @else {
+            Recursos y zonas asignadas a tu operación.
+          }
+        </p>
+      </div>
+      <div class="dashboard__header-actions">
+        @if (canExportGeneral) {
+          <div
+            class="dashboard-export"
+            role="group"
+            aria-labelledby="dashboard-export-label"
+            [attr.aria-busy]="isGeneratingReport"
+          >
+            <span id="dashboard-export-label" class="dashboard-export__label">
+              {{ isGeneratingReport ? 'Generando…' : 'Reporte general' }}
+            </span>
+            <button
+              type="button"
+              class="dashboard-export__btn"
+              (click)="onExportGeneral('pdf')"
+              [disabled]="isGeneratingReport"
+              title="Totales de municipalidades, entidades, usuarios, castigos e incidentes, en PDF"
+            >
+              PDF
+            </button>
+            <button
+              type="button"
+              class="dashboard-export__btn"
+              (click)="onExportGeneral('xlsx')"
+              [disabled]="isGeneratingReport"
+              title="Totales de municipalidades, entidades, usuarios, castigos e incidentes, en Excel"
+            >
+              Excel
+            </button>
+          </div>
+        }
+        <div class="dashboard__header-meta">{{ currentDate }}</div>
+      </div>
+    </div>
+
+    @if (!isLoading && !hasLoadError) {
+      <div class="dashboard-kpi-inline">
+        <div class="dashboard-kpi-inline__item">
+          <p class="dashboard-kpi-inline__label">Recursos disponibles</p>
+          <p class="dashboard-kpi-inline__value">{{ availableResourcesPercentage }}%</p>
+        </div>
+        <div class="dashboard-kpi-inline__bar">
+          <p class="dashboard-kpi-inline__label">Disponibilidad de flota</p>
+          <div
+            class="dashboard-kpi-inline__bar-track"
+            role="progressbar"
+            [attr.aria-valuenow]="availableResourcesPercentage"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <div
+              class="dashboard-kpi-inline__bar-fill"
+              [style.width.%]="availableResourcesPercentage"
+            ></div>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="civic-btn civic-btn--secondary shrink-0"
+          (click)="onLoadSummary()"
+          [disabled]="isLoading"
+        >
+          Actualizar
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (isLoading) {
+    <div class="dashboard__loading" role="status" aria-live="polite">
+      <div class="dashboard__loading-spinner" aria-hidden="true"></div>
+      <p class="dashboard__loading-text">Cargando métricas del sistema…</p>
+    </div>
+  } @else if (hasLoadError) {
+    <div class="dashboard__error" role="alert">
+      <div class="dashboard__error-body">
+        <p class="dashboard__error-title">Error de conexión</p>
+        <p class="dashboard__error-lead">No se pudo contactar el servidor de datos.</p>
+      </div>
+      <button type="button" class="civic-btn civic-btn--primary" (click)="onLoadSummary()">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <section class="dashboard__metrics" aria-label="Indicadores principales">
+      @for (metrica of mainMetrics; track metrica.title) {
+        @if (metrica.route) {
+          <a
+            [routerLink]="metrica.route"
+            class="dashboard-metric dashboard-metric--link"
+            [attr.data-tone]="metrica.tone"
+          >
+            <div class="dashboard-metric__top">
+              <div>
+                <p class="dashboard-metric__label">{{ metrica.title }}</p>
+                <p class="dashboard-metric__value">{{ metrica.value }}</p>
+                <p class="dashboard-metric__desc">{{ metrica.description }}</p>
+              </div>
+              <span class="dashboard-metric__icon" aria-hidden="true">
+                @switch (metrica.icon) {
+                  @case ('building') {
+                    <svg
+                      class="dashboard-metric__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"
+                      />
+                    </svg>
+                  }
+                  @case ('truck') {
+                    <svg
+                      class="dashboard-metric__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375A1.125 1.125 0 012.25 17.625V8.25m9.75 10.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h.008v.008H12.75v-.008zm0 0h6.75A1.875 1.875 0 0021.375 16.5V12m-9-3.75h.008v.008H12.75V8.25zm0 0h6.75a1.875 1.875 0 011.875 1.875v.75"
+                      />
+                    </svg>
+                  }
+                }
+              </span>
+            </div>
+            <div class="dashboard-metric__cta">
+              <span>Ver detalle</span>
+              <svg
+                class="dashboard-metric__cta-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </div>
+          </a>
+        } @else {
+          <div class="dashboard-metric" [attr.data-tone]="metrica.tone">
+            <div class="dashboard-metric__top">
+              <div>
+                <p class="dashboard-metric__label">{{ metrica.title }}</p>
+                <p class="dashboard-metric__value">{{ metrica.value }}</p>
+                <p class="dashboard-metric__desc">{{ metrica.description }}</p>
+              </div>
+              <span class="dashboard-metric__icon" aria-hidden="true">
+                @switch (metrica.icon) {
+                  @case ('building') {
+                    <svg
+                      class="dashboard-metric__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"
+                      />
+                    </svg>
+                  }
+                  @case ('truck') {
+                    <svg
+                      class="dashboard-metric__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375A1.125 1.125 0 012.25 17.625V8.25m9.75 10.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h.008v.008H12.75v-.008zm0 0h6.75A1.875 1.875 0 0021.375 16.5V12m-9-3.75h.008v.008H12.75V8.25zm0 0h6.75a1.875 1.875 0 011.875 1.875v.75"
+                      />
+                    </svg>
+                  }
+                }
+              </span>
+            </div>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="dashboard__grid">
+      <div class="dashboard-panel dashboard-panel--wide">
+        <div class="dashboard-panel__head">
+          <div>
+            <h2 class="dashboard-panel__title">Distribución de la flota</h2>
+            <p class="dashboard-panel__lead">Estado actual de los recursos operativos</p>
+          </div>
+          <span class="dashboard-panel__badge">{{ totalResources }} total</span>
+        </div>
+
+        <div class="dashboard__bars">
+          @for (status of resourcesStatuses; track status.name) {
+            <div class="dashboard-bar" [attr.data-tone]="status.tone">
+              <div class="dashboard-bar__meta">
+                <span class="dashboard-bar__dot" aria-hidden="true"></span>
+                <span class="dashboard-bar__name">{{ status.name }}</span>
+                <span class="dashboard-bar__pct"
+                  >{{ calculatePercentage(status.value, totalResources) }}%</span
+                >
+                <span class="dashboard-bar__value">{{ status.value }}</span>
+              </div>
+              <div class="dashboard-bar__track" role="presentation">
+                <div
+                  class="dashboard-bar__fill"
+                  [style.width.%]="calculatePercentage(status.value, totalResources)"
+                ></div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="dashboard__mini-stats">
+          <div class="dashboard-mini-stat">
+            <p class="dashboard-mini-stat__value">{{ totalResourcesCategories }}</p>
+            <p class="dashboard-mini-stat__label">Tipos de recurso</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="dashboard-shortcuts" aria-label="Accesos directos">
+        <h2 class="dashboard-shortcuts__title">Accesos directos</h2>
+        <p class="dashboard-shortcuts__lead">Ir a cada módulo del panel</p>
+        <nav class="dashboard-shortcuts__list">
+          @for (action of quickActions; track action.title) {
+            <a
+              [routerLink]="action.route"
+              class="dashboard-quick-link"
+              [attr.data-tone]="action.tone"
+            >
+              <span class="dashboard-quick-link__icon" aria-hidden="true">
+                @switch (action.icon) {
+                  @case ('building') {
+                    <svg
+                      class="dashboard-quick-link__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"
+                      />
+                    </svg>
+                  }
+                  @case ('truck') {
+                    <svg
+                      class="dashboard-quick-link__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375A1.125 1.125 0 012.25 17.625V8.25m9.75 10.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h.008v.008H12.75v-.008zm0 0h6.75A1.875 1.875 0 0021.375 16.5V12m-9-3.75h.008v.008H12.75V8.25zm0 0h6.75a1.875 1.875 0 011.875 1.875v.75"
+                      />
+                    </svg>
+                  }
+                  @case ('map') {
+                    <svg
+                      class="dashboard-quick-link__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"
+                      />
+                    </svg>
+                  }
+                  @case ('alert') {
+                    <svg
+                      class="dashboard-quick-link__icon-icon"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+                      />
+                    </svg>
+                  }
+                }
+              </span>
+              <span class="dashboard-quick-link__text">
+                <span class="dashboard-quick-link__title">{{ action.title }}</span>
+                <span class="dashboard-quick-link__desc">{{ action.description }}</span>
+              </span>
+              <svg
+                class="dashboard-quick-link__chevron"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </a>
+          }
+        </nav>
+      </aside>
+    </section>
+
+    <section class="dashboard__lower" aria-label="Emergencias en su alcance">
+      <div class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <h2 class="dashboard-panel__title">Emergencias por estado</h2>
+            <p class="dashboard-panel__lead">
+              {{ totalIncidents }} incidente(s)
+              {{
+                isAdmin
+                  ? 'en todas las municipalidades'
+                  : isMunicipal
+                    ? 'en tu municipalidad'
+                    : 'de tu entidad'
+              }}
+            </p>
+          </div>
+        </div>
+        <div class="dashboard__status-list">
+          @for (row of incidentsByStatus; track row.key) {
+            <div class="dashboard-status-item dashboard-status-item--muted">
+              <span>{{ row.key }}</span>
+              <strong class="dashboard-status-item__strong">{{ row.total }}</strong>
+            </div>
+          } @empty {
+            <p class="dashboard-panel__lead">Sin incidentes registrados.</p>
+          }
+        </div>
+      </div>
+
+      <div class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <h2 class="dashboard-panel__title">Por tipo y gravedad</h2>
+            <p class="dashboard-panel__lead">Distribución de las emergencias atendidas</p>
+          </div>
+        </div>
+        <div class="dashboard__status-list">
+          @for (row of incidentsByType; track row.key) {
+            <div class="dashboard-status-item dashboard-status-item--accent">
+              <span>{{ row.key }}</span>
+              <strong class="dashboard-status-item__strong">{{ row.total }}</strong>
+            </div>
+          }
+          @for (row of incidentsBySeverity; track row.key) {
+            <div class="dashboard-status-item dashboard-status-item--danger">
+              <span>Gravedad {{ row.key | lowercase }}</span>
+              <strong class="dashboard-status-item__strong">{{ row.total }}</strong>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard__lower">
+      <div class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <h2 class="dashboard-panel__title">Entidades institucionales</h2>
+            <p class="dashboard-panel__lead">Hospitales, comisarías y aliados registrados</p>
+          </div>
+        </div>
+
+        <div class="dashboard__ring-layout">
+          <div class="dashboard-ring" aria-hidden="true">
+            <svg class="dashboard-ring__icon" viewBox="0 0 100 100">
+              <circle
+                cx="50"
+                cy="50"
+                r="38"
+                fill="none"
+                stroke="var(--color-civic-surface-muted)"
+                stroke-width="12"
+              />
+              <circle
+                class="dashboard-ring__circle"
+                cx="50"
+                cy="50"
+                r="38"
+                fill="none"
+                stroke="var(--color-civic-success)"
+                stroke-width="12"
+                stroke-linecap="round"
+                [attr.stroke-dasharray]="238.76"
+                [attr.stroke-dashoffset]="238.76 - (238.76 * activeEntitiesPercentage) / 100"
+              />
+            </svg>
+            <div class="dashboard-ring__center">
+              <span class="dashboard-ring__value">{{ activeEntitiesPercentage }}%</span>
+              <span class="dashboard-ring__label">activas</span>
+            </div>
+          </div>
+
+          <div class="dashboard-legend">
+            <div class="dashboard-legend__row">
+              <div class="dashboard-legend__meta">
+                <span class="dashboard-legend__dot dashboard-legend__dot--success"></span>
+                <span>Activas</span>
+              </div>
+              <strong class="dashboard-legend__row-strong">{{ totalActiveEntities }}</strong>
+            </div>
+            <div class="dashboard-legend__track">
+              <div
+                class="dashboard-legend__fill dashboard-legend__fill--success"
+                [style.width.%]="activeEntitiesPercentage"
+              ></div>
+            </div>
+            <div class="dashboard-legend__row">
+              <div class="dashboard-legend__meta">
+                <span class="dashboard-legend__dot dashboard-legend__dot--muted"></span>
+                <span>Inactivas</span>
+              </div>
+              <strong class="dashboard-legend__muted dashboard-legend__row-strong">{{
+                totalInactiveEntities
+              }}</strong>
+            </div>
+            <div class="dashboard-legend__track">
+              <div
+                class="dashboard-legend__fill dashboard-legend__fill--muted"
+                [style.width.%]="100 - activeEntitiesPercentage"
+              ></div>
+            </div>
+            <p class="dashboard-legend__note">
+              {{ totalEntities }} instituciones · {{ totalEntityTypes }} tipos
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-panel">
+        <div class="dashboard-panel__head">
+          <div>
+            <h2 class="dashboard-panel__title">Disponibilidad de recursos</h2>
+            <p class="dashboard-panel__lead">Capacidad operativa disponible ahora</p>
+          </div>
+        </div>
+
+        <div class="dashboard__ring-layout">
+          <div class="dashboard-ring" aria-hidden="true">
+            <svg class="dashboard-ring__icon" viewBox="0 0 100 100">
+              <circle
+                cx="50"
+                cy="50"
+                r="38"
+                fill="none"
+                stroke="var(--color-civic-surface-muted)"
+                stroke-width="12"
+              />
+              <circle
+                class="dashboard-ring__circle"
+                cx="50"
+                cy="50"
+                r="38"
+                fill="none"
+                stroke="var(--color-civic-accent)"
+                stroke-width="12"
+                stroke-linecap="round"
+                [attr.stroke-dasharray]="238.76"
+                [attr.stroke-dashoffset]="238.76 - (238.76 * availableResourcesPercentage) / 100"
+              />
+            </svg>
+            <div class="dashboard-ring__center">
+              <span class="dashboard-ring__value">{{ availableResourcesPercentage }}%</span>
+              <span class="dashboard-ring__label">libre</span>
+            </div>
+          </div>
+
+          <div class="dashboard__status-list">
+            <div class="dashboard-status-item dashboard-status-item--success">
+              <span>Disponibles</span>
+              <strong class="dashboard-status-item__strong">{{ availableResources }}</strong>
+            </div>
+            <div class="dashboard-status-item dashboard-status-item--accent">
+              <span>En operación</span>
+              <strong class="dashboard-status-item__strong">{{ busyResources }}</strong>
+            </div>
+            <div class="dashboard-status-item dashboard-status-item--danger">
+              <span>Mantenimiento</span>
+              <strong class="dashboard-status-item__strong">{{ maintenanceResources }}</strong>
+            </div>
+            <div class="dashboard-status-item dashboard-status-item--muted">
+              <span>Fuera de servicio</span>
+              <strong class="dashboard-status-item__strong">{{ outOfServiceResources }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+</div>

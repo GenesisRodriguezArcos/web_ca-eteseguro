@@ -1,0 +1,692 @@
+<div class="civic-page mun-page">
+  <h1 class="sr-only">Ciudadanos</h1>
+
+  <section class="mun-shell" aria-label="Directorio de ciudadanos">
+    <header class="mun-bar">
+      <div class="mun-tabs" role="group" aria-label="Filtrar por estado de cuenta">
+        @for (f of statusFilters; track f.value) {
+          <button
+            type="button"
+            class="mun-tabs__btn"
+            [class.mun-tabs__btn--active]="statusFilter === f.value"
+            [attr.aria-pressed]="statusFilter === f.value"
+            (click)="onSelectStatusFilter(f.value)"
+          >
+            {{ f.label }}
+            <span class="mun-tabs__count">{{ count(f.value) }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="mun-bar__actions">
+        <label class="mun-search">
+          <span class="sr-only">Buscar ciudadanos</span>
+          <svg
+            class="mun-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m21 21-5.2-5.2M10.5 18a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15Z"
+            />
+          </svg>
+          <input
+            class="mun-search__input"
+            type="search"
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="onApplyFilters()"
+            placeholder="DNI, nombre, teléfono o email"
+            autocomplete="off"
+          />
+        </label>
+        <button
+          type="button"
+          class="mun-icon-btn"
+          (click)="onLoadData()"
+          [disabled]="isLoading"
+          [attr.aria-label]="isLoading ? 'Actualizando' : 'Refrescar'"
+        >
+          <svg
+            class="mun-icon"
+            [class.mun-icon--spinning]="isLoading"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"
+            />
+          </svg>
+        </button>
+        @if (canExport) {
+          <div class="mun-export" role="group" aria-label="Exportar ciudadanos">
+            <button
+              type="button"
+              class="mun-btn mun-btn--ghost"
+              (click)="onExportReport('pdf')"
+              [disabled]="!!generatingReport || !filteredCitizens.length"
+              [attr.aria-busy]="generatingReport === 'pdf'"
+              title="Ciudadanos listados, en PDF"
+            >
+              {{ generatingReport === 'pdf' ? 'Generando…' : 'PDF' }}
+            </button>
+            <button
+              type="button"
+              class="mun-btn mun-btn--ghost"
+              (click)="onExportReport('xlsx')"
+              [disabled]="!!generatingReport || !filteredCitizens.length"
+              [attr.aria-busy]="generatingReport === 'xlsx'"
+              title="Ciudadanos listados, en Excel"
+            >
+              {{ generatingReport === 'xlsx' ? 'Generando…' : 'Excel' }}
+            </button>
+          </div>
+        }
+        <button type="button" class="mun-btn mun-btn--solid" (click)="onOpenCreateUserModal()">
+          <svg
+            class="mun-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Nuevo ciudadano
+        </button>
+      </div>
+    </header>
+
+    <div class="mun-body">
+      @if (isLoading && !users.length) {
+        <div class="mun-split" aria-hidden="true">
+          <ul class="mun-index mun-index--list">
+            @for (i of [1, 2, 3, 4, 5]; track i) {
+              <li class="mun-index__skel">
+                <span class="mun-seal mun-seal--sm"></span><span class="mun-skel__line"></span>
+              </li>
+            }
+          </ul>
+          <div class="mun-ficha mun-ficha--skel">
+            <span class="mun-skel__line"></span><span class="mun-skel__line"></span>
+          </div>
+        </div>
+      } @else if (loadError) {
+        <div class="mun-empty mun-empty--error" role="alert" aria-live="assertive">
+          <p class="mun-empty__title">No se pudieron cargar los datos</p>
+          <p class="mun-empty__text">{{ loadError }}</p>
+          <button type="button" class="mun-btn" (click)="onLoadData()">Reintentar</button>
+        </div>
+      } @else if (filteredCitizens.length) {
+        <div class="mun-split">
+          <nav class="mun-index usr-index" aria-label="Padrón de ciudadanos">
+            @for (g of groups; track g.letter) {
+              <section class="usr-index__group" [attr.aria-label]="'Apellidos con ' + g.letter">
+                <h3 class="usr-index__letter" aria-hidden="true">{{ g.letter }}</h3>
+                <ul class="mun-index__list">
+                  @for (u of g.users; track u.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="mun-index__item"
+                        [class.mun-index__item--off]="u.estado !== 'ACTIVO'"
+                        [class.mun-index__item--current]="selected?.id === u.id"
+                        [attr.aria-current]="selected?.id === u.id ? 'true' : null"
+                        (click)="onSelectUser(u)"
+                      >
+                        <span
+                          class="mun-seal mun-seal--sm"
+                          [attr.aria-hidden]="u.fotoPerfilUrl ? null : 'true'"
+                        >
+                          @if (u.fotoPerfilUrl) {
+                            <img
+                              class="mun-seal__image"
+                              [src]="u.fotoPerfilUrl"
+                              [alt]="'Foto de perfil de ' + getNameIndex(u)"
+                            />
+                          } @else {
+                            {{ getUserInitials(u) }}
+                          }
+                        </span>
+                        <span class="mun-index__name">
+                          <span class="mun-index__lugar">{{ getNameIndex(u) }}</span>
+                          <span class="mun-index__meta mun-mono">DNI {{ u.dni }}</span>
+                        </span>
+                        <span
+                          class="mun-dot"
+                          [class.mun-dot--off]="u.estado === 'INACTIVO'"
+                          [class.usr-dot--blocked]="u.estado === 'SUSPENDIDO'"
+                          [attr.title]="getStatusLabel(u.estado)"
+                        >
+                          <span class="sr-only">{{ getStatusLabel(u.estado) }}</span>
+                        </span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </nav>
+
+          @if (selected; as u) {
+            @let off = u.estado !== 'ACTIVO';
+            @let m = getMrz(u);
+            <article
+              class="mun-ficha usr-ficha"
+              [class.mun-ficha--off]="off"
+              [class.usr-ficha--off]="off"
+              [attr.aria-labelledby]="'ficha-' + u.id"
+            >
+              <header class="usr-ficha__head">
+                <div>
+                  <p class="mun-ficha__kicker">
+                    Cuenta ciudadana
+                    <span
+                      class="mun-status"
+                      [class.mun-status--off]="u.estado === 'INACTIVO'"
+                      [class.usr-status--blocked]="u.estado === 'SUSPENDIDO'"
+                      >{{ getStatusLabel(u.estado) }}</span
+                    >
+                  </p>
+                  <h2 class="mun-ficha__lugar" [id]="'ficha-' + u.id">{{ getUserName(u) }}</h2>
+                </div>
+                <div class="mun-ficha__actions">
+                  <button
+                    type="button"
+                    class="mun-btn mun-btn--solid"
+                    (click)="onOpenEditUserModal(u)"
+                  >
+                    Editar datos
+                  </button>
+                  @if (u.estado === 'SUSPENDIDO') {
+                    <span class="usr-row__note">Bloqueo permanente: se levanta en Castigos</span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="mun-link"
+                      [class.mun-link--danger]="!off"
+                      (click)="onToggleUserStatus(u)"
+                      [disabled]="isSaving"
+                    >
+                      {{ off ? 'Activar cuenta' : 'Desactivar cuenta' }}
+                    </button>
+                  }
+                </div>
+              </header>
+
+              <div class="usr-ficha__grid">
+                <!-- Carnet: la ficha se lee como el documento con que el ciudadano se identifica. -->
+                <figure class="usr-carnet" [attr.aria-label]="'Carnet de ' + getUserName(u)">
+                  <div class="usr-carnet__band">
+                    <span>Padrón ciudadano</span>
+                    <span>App de alertas</span>
+                  </div>
+                  <div class="usr-carnet__body">
+                    <span
+                      class="usr-carnet__photo"
+                      [attr.aria-hidden]="u.fotoPerfilUrl ? null : 'true'"
+                    >
+                      @if (u.fotoPerfilUrl) {
+                        <img
+                          class="usr-carnet__photo-image"
+                          [src]="u.fotoPerfilUrl"
+                          [alt]="'Foto de perfil de ' + getUserName(u)"
+                        />
+                      } @else {
+                        {{ getUserInitials(u) }}
+                      }
+                    </span>
+                    <dl class="usr-carnet__data">
+                      <div class="usr-carnet__dni">
+                        <dt class="usr-carnet__data-term">DNI</dt>
+                        <dd class="mun-mono usr-carnet__data-value usr-carnet__dni-value">
+                          {{ u.dni }}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt class="usr-carnet__data-term">Apellidos</dt>
+                        <dd class="usr-carnet__data-value">{{ u.apellidos || '—' }}</dd>
+                      </div>
+                      <div>
+                        <dt class="usr-carnet__data-term">Nombres</dt>
+                        <dd class="usr-carnet__data-value">{{ u.nombres || '—' }}</dd>
+                      </div>
+                    </dl>
+                  </div>
+                  <p class="usr-carnet__mrz" aria-hidden="true">{{ m[0] }}<br />{{ m[1] }}</p>
+                </figure>
+
+                <div class="usr-ficha__side">
+                  <section class="mun-block" aria-labelledby="usr-cto-title">
+                    <h3 id="usr-cto-title" class="mun-block__title">Contacto</h3>
+                    <dl class="mun-contact-list">
+                      <div class="mun-contact-list__block">
+                        <dt class="mun-contact-list__term">Email</dt>
+                        <dd class="mun-contact-list__value">
+                          @if (u.email) {
+                            <a class="mun-contact-list__link" [href]="'mailto:' + u.email">{{
+                              u.email
+                            }}</a>
+                          } @else {
+                            <span class="mun-muted">Sin email</span>
+                          }
+                        </dd>
+                      </div>
+                      <div class="mun-contact-list__block">
+                        <dt class="mun-contact-list__term">Teléfono</dt>
+                        <dd class="mun-contact-list__value">
+                          @if (u.telefono) {
+                            <a
+                              class="mun-contact-list__link"
+                              [href]="'tel:' + u.telefono.replaceAll(' ', '')"
+                              >{{ u.telefono }}</a
+                            >
+                          } @else {
+                            <span class="mun-muted">Sin teléfono</span>
+                          }
+                        </dd>
+                      </div>
+                    </dl>
+                  </section>
+
+                  <section class="mun-block" aria-labelledby="usr-reg-title">
+                    <h3 id="usr-reg-title" class="mun-block__title">Registro</h3>
+                    <dl class="mun-contact-list">
+                      <div class="mun-contact-list__block">
+                        <dt class="mun-contact-list__term">Alta</dt>
+                        <dd class="mun-contact-list__value" [class.mun-muted]="!u.creadoEn">
+                          {{ u.creadoEn ? (u.creadoEn | date: 'dd/MM/yyyy') : 'Sin fecha' }}
+                        </dd>
+                      </div>
+                      <div class="mun-contact-list__block">
+                        <dt class="mun-contact-list__term">RENIEC</dt>
+                        <dd
+                          class="mun-contact-list__value"
+                          [class.mun-muted]="!u.verificacionReniecEstado"
+                        >
+                          {{ getReniecLabel(u.verificacionReniecEstado) }}
+                        </dd>
+                      </div>
+                      @if (u.registroRevisadoEn) {
+                        <div class="mun-contact-list__block">
+                          <dt class="mun-contact-list__term">Aprobado</dt>
+                          <dd class="mun-contact-list__value">
+                            {{ u.registroRevisadoEn | date: 'dd/MM/yyyy' }}
+                          </dd>
+                        </div>
+                      }
+                    </dl>
+                  </section>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      } @else if (hasActiveFilters()) {
+        <div class="mun-empty">
+          <p class="mun-empty__title">Sin coincidencias</p>
+          <p class="mun-empty__text">Ningún ciudadano coincide con la búsqueda o el filtro.</p>
+          <button type="button" class="mun-link" (click)="onClearFilters()">Ver todos</button>
+        </div>
+      } @else {
+        <div class="mun-empty">
+          <span class="mun-seal mun-seal--lg mun-seal--ghost" aria-hidden="true">+</span>
+          <p class="mun-empty__title">Aún no hay ciudadanos</p>
+          <p class="mun-empty__text">
+            Los ciudadanos se registran desde la app móvil, o puedes darlos de alta aquí con su DNI.
+          </p>
+          <button type="button" class="mun-btn mun-btn--solid" (click)="onOpenCreateUserModal()">
+            Registrar ciudadano
+          </button>
+        </div>
+      }
+    </div>
+  </section>
+</div>
+
+<!-- Modal: crear / editar ciudadano -->
+@if (isUserModalOpen) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-usuario-title"
+    appDialog
+    (dialogClose)="onCloseUserModal()"
+  >
+    <div class="civic-modal civic-modal--lg mun-modal">
+      <header class="mun-modal__header">
+        <div class="usr-modal__head">
+          <span
+            class="mun-seal mun-seal--lg"
+            [class.mun-seal--ghost]="!userForm.firstName"
+            aria-hidden="true"
+          >
+            {{
+              userForm.firstName ? getInitialsOf(userForm.firstName + ' ' + userForm.lastName) : '+'
+            }}
+          </span>
+          <div>
+            <p class="mun-kicker">
+              {{ userMode === 'create' ? 'Alta de cuenta ciudadana' : 'Editar cuenta ciudadana' }}
+            </p>
+            <h2 id="modal-usuario-title" class="mun-modal__title">
+              {{
+                userMode === 'edit' && selectedUser ? getUserName(selectedUser) : 'Nuevo ciudadano'
+              }}
+            </h2>
+            @if (userMode === 'edit' && selectedUser) {
+              <p class="usr-modal__code">
+                <span class="mun-mono">DNI {{ selectedUser.dni }}</span> ·
+                {{ getStatusLabel(selectedUser.estado) }}
+              </p>
+            }
+          </div>
+        </div>
+        <button type="button" class="mun-icon-btn" (click)="onCloseUserModal()" aria-label="Cerrar">
+          <svg
+            class="mun-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <div class="mun-modal__body usr-form">
+        <section class="usr-sec" aria-labelledby="usr-sec-id">
+          <div class="usr-sec__head">
+            <h3 id="usr-sec-id" class="usr-sec__title">Identidad</h3>
+            <p class="usr-sec__lead">
+              {{
+                userMode === 'create'
+                  ? 'Con el DNI verificamos que la persona no tenga ya una cuenta.'
+                  : 'El DNI no se puede cambiar.'
+              }}
+            </p>
+          </div>
+          <div class="mun-grid mun-grid--2">
+            @if (userMode === 'create') {
+              <div
+                class="mun-field mun-field--wide usr-dni"
+                [class.mun-field--invalid]="hasUserError('dni')"
+              >
+                <label class="mun-field__label" for="usr-dni"
+                  >DNI <span class="mun-req" aria-hidden="true">*</span></label
+                >
+                <input
+                  #usrDni
+                  id="usr-dni"
+                  class="mun-input mun-mono"
+                  maxlength="8"
+                  [ngModel]="userForm.dni"
+                  (ngModelChange)="onDniInput($event, usrDni)"
+                  (blur)="onValidateUserField('dni')"
+                  placeholder="8 dígitos"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [attr.aria-invalid]="hasUserError('dni')"
+                  [attr.aria-describedby]="hasUserError('dni') ? 'usr-dni-error' : null"
+                />
+                @if (hasUserError('dni')) {
+                  <p id="usr-dni-error" class="mun-field__error" role="alert" aria-live="assertive">
+                    {{ userErrors['dni'] }}
+                  </p>
+                } @else if (isSearchingDni) {
+                  <p class="mun-field__hint">Verificando DNI…</p>
+                }
+              </div>
+              @if (existingUser) {
+                <div class="usr-exists mun-field--wide" role="status">
+                  <p class="usr-exists__text">
+                    Este DNI ya tiene cuenta. Sus datos se muestran abajo y no se puede registrar de
+                    nuevo.
+                  </p>
+                  <button type="button" class="mun-btn mun-btn--sm" (click)="onEditExistingUser()">
+                    Editar esa cuenta
+                  </button>
+                </div>
+              }
+            }
+            <div class="mun-field" [class.mun-field--invalid]="hasUserError('firstName')">
+              <label class="mun-field__label" for="usr-nombres"
+                >Nombres <span class="mun-req" aria-hidden="true">*</span></label
+              >
+              <input
+                id="usr-nombres"
+                class="mun-input"
+                maxlength="80"
+                [(ngModel)]="userForm.firstName"
+                [disabled]="!!existingUser"
+                (ngModelChange)="onValidateUserField('firstName')"
+                (blur)="onValidateUserField('firstName')"
+                autocomplete="given-name"
+                [attr.aria-invalid]="hasUserError('firstName')"
+                [attr.aria-describedby]="hasUserError('firstName') ? 'usr-nombres-error' : null"
+              />
+              @if (hasUserError('firstName')) {
+                <p
+                  id="usr-nombres-error"
+                  class="mun-field__error"
+                  role="alert"
+                  aria-live="assertive"
+                >
+                  {{ userErrors['firstName'] }}
+                </p>
+              }
+            </div>
+            <div class="mun-field" [class.mun-field--invalid]="hasUserError('lastName')">
+              <label class="mun-field__label" for="usr-apellidos"
+                >Apellidos <span class="mun-req" aria-hidden="true">*</span></label
+              >
+              <input
+                id="usr-apellidos"
+                class="mun-input"
+                maxlength="80"
+                [(ngModel)]="userForm.lastName"
+                [disabled]="!!existingUser"
+                (ngModelChange)="onValidateUserField('lastName')"
+                (blur)="onValidateUserField('lastName')"
+                autocomplete="family-name"
+                [attr.aria-invalid]="hasUserError('lastName')"
+                [attr.aria-describedby]="hasUserError('lastName') ? 'usr-apellidos-error' : null"
+              />
+              @if (hasUserError('lastName')) {
+                <p
+                  id="usr-apellidos-error"
+                  class="mun-field__error"
+                  role="alert"
+                  aria-live="assertive"
+                >
+                  {{ userErrors['lastName'] }}
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (userMode === 'create' && !existingUser) {
+          <section class="usr-sec" aria-labelledby="usr-sec-acc">
+            <div class="usr-sec__head">
+              <h3 id="usr-sec-acc" class="usr-sec__title">Acceso a la app</h3>
+              <p class="usr-sec__lead">
+                El ciudadano ingresa a la app móvil con su DNI y esta contraseña.
+              </p>
+            </div>
+            <div class="mun-grid mun-grid--2">
+              <div class="mun-field" [class.mun-field--invalid]="hasUserError('password')">
+                <label class="mun-field__label" for="usr-pass"
+                  >Contraseña <span class="mun-req" aria-hidden="true">*</span></label
+                >
+                <input
+                  id="usr-pass"
+                  type="password"
+                  class="mun-input"
+                  maxlength="128"
+                  [(ngModel)]="userForm.password"
+                  (ngModelChange)="onValidateUserField('password')"
+                  (blur)="onValidateUserField('password')"
+                  placeholder="Mínimo 6 caracteres"
+                  autocomplete="new-password"
+                  [attr.aria-invalid]="hasUserError('password')"
+                  [attr.aria-describedby]="hasUserError('password') ? 'usr-pass-error' : null"
+                />
+                @if (hasUserError('password')) {
+                  <p
+                    id="usr-pass-error"
+                    class="mun-field__error"
+                    role="alert"
+                    aria-live="assertive"
+                  >
+                    {{ userErrors['password'] }}
+                  </p>
+                }
+              </div>
+            </div>
+          </section>
+        }
+
+        <section class="usr-sec" aria-labelledby="usr-sec-cto">
+          <div class="usr-sec__head">
+            <h3 id="usr-sec-cto" class="usr-sec__title">
+              Contacto <span class="mun-opt">opcional</span>
+            </h3>
+            <p class="usr-sec__lead">Para comunicarse con el ciudadano.</p>
+          </div>
+          <div class="mun-grid mun-grid--2">
+            <div class="mun-field" [class.mun-field--invalid]="hasUserError('email')">
+              <label class="mun-field__label" for="usr-email">Email</label>
+              <input
+                id="usr-email"
+                type="email"
+                class="mun-input"
+                maxlength="120"
+                [(ngModel)]="userForm.email"
+                [disabled]="!!existingUser"
+                (ngModelChange)="onValidateUserField('email')"
+                (blur)="onValidateUserField('email')"
+                autocomplete="email"
+                placeholder="correo@ejemplo.com"
+                [attr.aria-invalid]="hasUserError('email')"
+                [attr.aria-describedby]="hasUserError('email') ? 'usr-email-error' : null"
+              />
+              @if (hasUserError('email')) {
+                <p id="usr-email-error" class="mun-field__error" role="alert" aria-live="assertive">
+                  {{ userErrors['email'] }}
+                </p>
+              }
+            </div>
+            <div class="mun-field" [class.mun-field--invalid]="hasUserError('phone')">
+              <label class="mun-field__label" for="usr-tel">Teléfono</label>
+              <input
+                #usrTel
+                id="usr-tel"
+                class="mun-input mun-mono"
+                maxlength="20"
+                [ngModel]="userForm.phone"
+                [disabled]="!!existingUser"
+                (ngModelChange)="onPhoneInput($event, usrTel)"
+                (blur)="onValidateUserField('phone')"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="987 654 321"
+                [attr.aria-invalid]="hasUserError('phone')"
+                [attr.aria-describedby]="hasUserError('phone') ? 'usr-tel-error' : 'usr-tel-hint'"
+              />
+              @if (hasUserError('phone')) {
+                <p id="usr-tel-error" class="mun-field__error" role="alert" aria-live="assertive">
+                  {{ userErrors['phone'] }}
+                </p>
+              } @else {
+                <p id="usr-tel-hint" class="mun-field__hint">
+                  Celular de 9 dígitos que empieza con 9.
+                </p>
+              }
+            </div>
+          </div>
+        </section>
+
+        @if (modalError) {
+          <p class="mun-modal__error" role="alert" aria-live="assertive">{{ modalError }}</p>
+        }
+      </div>
+
+      <footer class="mun-modal__footer">
+        <button
+          type="button"
+          class="mun-link mun-modal__cancel"
+          (click)="onCloseUserModal()"
+          [disabled]="isSaving"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="mun-btn mun-btn--solid"
+          (click)="onSaveUser()"
+          [disabled]="isSaving || !isUserFormValid"
+        >
+          {{
+            isSaving
+              ? 'Guardando…'
+              : userMode === 'create'
+                ? 'Registrar ciudadano'
+                : 'Guardar cambios'
+          }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}
+
+<!-- Modal: confirmación -->
+@if (confirmationModal; as c) {
+  <div
+    ngSkipHydration
+    class="civic-modal-backdrop"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="confirm-modal-title"
+    aria-describedby="confirm-modal-desc"
+    appDialog
+    (dialogClose)="onCloseConfirmation()"
+  >
+    <div class="civic-modal civic-modal--sm mun-modal">
+      <header class="mun-modal__header">
+        <div>
+          <h2 id="confirm-modal-title" class="mun-modal__title">{{ c.title }}</h2>
+          <p id="confirm-modal-desc" class="mun-modal__text">{{ c.message }}</p>
+        </div>
+      </header>
+      <footer class="mun-modal__footer">
+        <button type="button" class="mun-btn mun-btn--ghost" (click)="onCloseConfirmation()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="mun-btn"
+          [class.mun-btn--solid]="!c.isDanger"
+          [class.mun-btn--danger]="c.isDanger"
+          (click)="onConfirmAction()"
+        >
+          {{ c.confirmLabel }}
+        </button>
+      </footer>
+    </div>
+  </div>
+}

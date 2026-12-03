@@ -1,0 +1,381 @@
+<div class="civic-shell">
+  <a class="civic-skip-link" href="#main-content">Saltar al contenido principal</a>
+
+  @if (isSidebarOpen()) {
+    <button
+      type="button"
+      class="civic-shell__backdrop sm:hidden"
+      aria-label="Cerrar menú de navegación"
+      (click)="onCloseSidebar()"
+    ></button>
+  }
+
+  <aside
+    id="civic-sidebar"
+    class="civic-sidebar"
+    [class.civic-sidebar--open]="isSidebarOpen()"
+    aria-label="Navegación principal"
+  >
+    <div class="civic-sidebar__inner">
+      <header class="civic-sidebar__brand">
+        <div class="civic-sidebar__brand-lockup">
+          <div
+            class="civic-sidebar__mark"
+            [attr.aria-hidden]="institution()?.logoUrl ? null : 'true'"
+          >
+            @if (institution()?.logoUrl; as logoUrl) {
+              <img
+                class="civic-sidebar__logo"
+                [src]="logoUrl"
+                [alt]="'Logo de ' + (institution()?.name ?? 'la institución')"
+              />
+            } @else {
+              <svg
+                class="civic-sidebar__mark-icon"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                focusable="false"
+              >
+                <path
+                  d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"
+                />
+              </svg>
+            }
+          </div>
+          <div class="civic-sidebar__brand-text min-w-0">
+            <p class="civic-sidebar__title">{{ institution()?.name ?? 'Cañete Seguro' }}</p>
+            <p class="civic-sidebar__eyebrow">
+              {{ institution()?.name ? 'Cañete Seguro' : 'Seguridad Ciudadana' }}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <div class="civic-sidebar__scroll">
+        <nav id="civic-sidebar-nav" class="civic-sidebar__nav" aria-label="Secciones del panel">
+          @for (group of navGroups(); track group.key) {
+            <section
+              class="civic-sidebar__nav-group"
+              [attr.data-group]="group.key"
+              [attr.aria-labelledby]="'nav-group-' + group.key"
+            >
+              <h2 class="civic-sidebar__nav-label" [id]="'nav-group-' + group.key">
+                {{ group.label }}
+              </h2>
+
+              <ul class="civic-sidebar__nav-list">
+                @for (item of group.items; track item.route) {
+                  <li>
+                    <a
+                      [routerLink]="item.route"
+                      routerLinkActive="civic-sidebar__link--active"
+                      [routerLinkActiveOptions]="{ exact: item.isExact }"
+                      ariaCurrentWhenActive="page"
+                      (click)="onCloseSidebar()"
+                      class="civic-sidebar__link"
+                    >
+                      <span
+                        class="civic-sidebar__link-icon material-symbols-outlined"
+                        aria-hidden="true"
+                        >{{ item.icon }}</span
+                      >
+                      <span class="civic-sidebar__link-text flex-1">{{ item.label }}</span>
+                      @if (
+                        item.route === '/chat-entidades' &&
+                        notificationStore.entityChatUnreadCount() > 0
+                      ) {
+                        <span
+                          class="ml-auto inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold rounded-full bg-rose-600 text-white"
+                        >
+                          {{
+                            notificationStore.entityChatUnreadCount() > 9
+                              ? '9+'
+                              : notificationStore.entityChatUnreadCount()
+                          }}
+                        </span>
+                      }
+                    </a>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </nav>
+
+        <section class="civic-sidebar__lines" aria-labelledby="sidebar-lineas">
+          <h2 class="civic-sidebar__nav-label" id="sidebar-lineas">Líneas de emergencia</h2>
+          <ul class="civic-sidebar__lines-list">
+            @for (l of lines; track l.number) {
+              <li class="civic-sidebar__line" [style.--c]="l.color">
+                <span class="civic-sidebar__line-number">{{ l.number }}</span>
+                <span class="civic-sidebar__line-name">{{ l.name }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <footer
+        #accountArea
+        class="civic-sidebar__footer"
+        aria-label="Sesión de usuario"
+        (focusout)="onAccountFocusOut($event)"
+      >
+        <button
+          #accountButton
+          type="button"
+          class="civic-sidebar__account"
+          aria-controls="civic-account-menu"
+          [attr.aria-expanded]="isAccountMenuOpen()"
+          (click)="onToggleAccountMenu()"
+        >
+          <span class="civic-sidebar__avatar" aria-hidden="true">
+            @if (isOwner() || !hasName()) {
+              <span class="material-symbols-outlined">{{
+                isOwner() ? 'account_balance' : 'person'
+              }}</span>
+            } @else {
+              {{ initials() }}
+            }
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="civic-sidebar__user-name">{{ accountName() }}</span>
+            <span class="civic-sidebar__user-role">{{ accountDetail() }}</span>
+          </span>
+          <span class="civic-sidebar__chevron material-symbols-outlined" aria-hidden="true"
+            >unfold_more</span
+          >
+        </button>
+
+        @if (isAccountMenuOpen()) {
+          <div id="civic-account-menu" class="civic-sidebar__menu">
+            @if (accountInfo().length) {
+              <div class="civic-sidebar__menu-info">
+                @for (info of accountInfo(); track info) {
+                  <p class="civic-sidebar__menu-info-text">{{ info }}</p>
+                }
+              </div>
+            }
+            @if (canChangePassword()) {
+              <button type="button" class="civic-sidebar__action" (click)="onOpenChangePassword()">
+                <span class="material-symbols-outlined" aria-hidden="true">key</span>
+                Cambiar contraseña
+              </button>
+            }
+            <button
+              type="button"
+              class="civic-sidebar__action civic-sidebar__action--logout"
+              (click)="onLogout()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+              Cerrar sesión
+            </button>
+          </div>
+        }
+      </footer>
+    </div>
+  </aside>
+
+  <div class="civic-main">
+    <header class="civic-topbar">
+      <div class="civic-topbar__left">
+        <button
+          type="button"
+          class="civic-topbar__menu-btn"
+          aria-label="Abrir menú de navegación"
+          aria-controls="civic-sidebar-nav"
+          [attr.aria-expanded]="isSidebarOpen()"
+          (click)="onToggleSidebar()"
+        >
+          <svg
+            class="civic-topbar__menu-btn-icon"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+        <div class="civic-topbar__titles min-w-0">
+          <h1 class="civic-topbar__title">{{ activePage().pageTitle ?? activePage().label }}</h1>
+          @if (scopeLabel()) {
+            <p class="civic-topbar__scope">{{ scopeLabel() }}</p>
+          }
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="relative">
+          <button
+            type="button"
+            (click)="onToggleNotifications()"
+            class="relative inline-flex items-center justify-center w-9 h-9 rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+            aria-label="Centro de notificaciones"
+            title="Notificaciones en tiempo real"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined !text-[20px]"
+              >notifications</span
+            >
+            @if (notificationStore.unreadCount() > 0) {
+              <span
+                class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow"
+              >
+                {{ notificationStore.unreadCount() > 9 ? '9+' : notificationStore.unreadCount() }}
+              </span>
+            }
+          </button>
+
+          @if (isNotificationsDropdownOpen()) {
+            <div
+              class="fixed inset-0 z-40"
+              aria-hidden="true"
+              (click)="onCloseNotifications()"
+            ></div>
+            <div
+              class="absolute right-0 mt-2 w-80 sm:w-96 max-h-[28rem] bg-white border border-slate-200 rounded-xl shadow-xl z-50 flex flex-col overflow-hidden"
+            >
+              <div
+                class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50"
+              >
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700"
+                    >Notificaciones</span
+                  >
+                  @if (notificationStore.unreadCount() > 0) {
+                    <span
+                      class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700"
+                    >
+                      {{ notificationStore.unreadCount() }} sin leer
+                    </span>
+                  }
+                </div>
+                @if (notificationStore.unreadCount() > 0) {
+                  <button
+                    type="button"
+                    (click)="onMarkAllNotificationsRead()"
+                    class="text-[11px] font-semibold text-blue-600 hover:text-blue-800"
+                  >
+                    Marcar leídas
+                  </button>
+                }
+              </div>
+
+              <div class="flex-1 overflow-y-auto divide-y divide-slate-100">
+                @if (notificationStore.notifications().length === 0) {
+                  <div class="p-6 text-center text-xs text-slate-600">
+                    No hay notificaciones recientes.
+                  </div>
+                } @else {
+                  @for (noti of notificationStore.notifications().slice(0, 15); track noti.id) {
+                    <button
+                      type="button"
+                      (click)="onOpenNotification(noti)"
+                      class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex gap-3 items-start"
+                      [class.bg-blue-50/40]="!noti.isRead"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined !text-lg mt-0.5 shrink-0"
+                        [class.text-blue-600]="
+                          noti.type === 'INCIDENT_CHAT_MESSAGE' ||
+                          noti.type === 'ENTITY_CHAT_MESSAGE'
+                        "
+                        [class.text-emerald-600]="
+                          noti.type === 'UNIT_DISPATCHED' || noti.type === 'UNIT_STATUS_UPDATED'
+                        "
+                        [class.text-rose-600]="
+                          noti.type !== 'INCIDENT_CHAT_MESSAGE' &&
+                          noti.type !== 'ENTITY_CHAT_MESSAGE' &&
+                          noti.type !== 'UNIT_DISPATCHED' &&
+                          noti.type !== 'UNIT_STATUS_UPDATED'
+                        "
+                      >
+                        {{
+                          noti.type === 'INCIDENT_CHAT_MESSAGE' ||
+                          noti.type === 'ENTITY_CHAT_MESSAGE'
+                            ? 'forum'
+                            : noti.type === 'UNIT_DISPATCHED' || noti.type === 'UNIT_STATUS_UPDATED'
+                              ? 'local_shipping'
+                              : 'notifications_active'
+                        }}
+                      </span>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <p class="text-xs font-bold text-slate-800 lg:truncate">
+                            {{ noti.title }}
+                          </p>
+                          @if (!noti.isRead) {
+                            <span class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+                          }
+                        </div>
+                        @if (noti.message) {
+                          <p class="text-[11px] text-slate-600 lg:line-clamp-2 mt-0.5">
+                            {{ noti.message }}
+                          </p>
+                        }
+                        <p class="text-[10px] text-slate-600 mt-1">
+                          {{ noti.trackingCode ? noti.trackingCode + ' · ' : ''
+                          }}{{ noti.createdAt | date: 'shortTime' }}
+                        </p>
+                      </div>
+                    </button>
+                  }
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (limaTime()) {
+          <p class="civic-topbar__time">Lima · {{ limaTime() }}</p>
+        }
+      </div>
+    </header>
+
+    <main id="main-content" class="civic-content" tabindex="-1">
+      <div class="civic-page-enter">
+        <ng-content />
+      </div>
+    </main>
+  </div>
+
+  @if (notificationStore.activeToast(); as gToast) {
+    <div
+      class="fixed bottom-5 right-5 z-50 w-80 sm:w-96 bg-slate-900 text-white rounded-xl shadow-2xl border border-slate-700 p-4 flex items-start gap-3 civic-motion--fade-in"
+    >
+      <button type="button" (click)="onOpenNotification(gToast)" class="flex-1 text-left min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <span aria-hidden="true" class="material-symbols-outlined !text-base text-sky-400">
+            {{
+              gToast.type === 'INCIDENT_CHAT_MESSAGE' || gToast.type === 'ENTITY_CHAT_MESSAGE'
+                ? 'forum'
+                : gToast.type === 'UNIT_DISPATCHED'
+                  ? 'local_shipping'
+                  : 'notifications_active'
+            }}
+          </span>
+          <span class="text-xs font-bold lg:truncate">{{ gToast.title }}</span>
+        </div>
+        @if (gToast.message) {
+          <p class="text-[11px] text-slate-300 lg:line-clamp-2">{{ gToast.message }}</p>
+        }
+      </button>
+      <button
+        type="button"
+        (click)="onDismissToast()"
+        class="text-slate-400 hover:text-white shrink-0"
+        aria-label="Cerrar notificación"
+      >
+        <span aria-hidden="true" class="material-symbols-outlined !text-base">close</span>
+      </button>
+    </div>
+  }
+
+  @if (isChangePasswordOpen()) {
+    <app-change-password (dialogClose)="onCloseChangePassword()" (passwordChanged)="onLogout()" />
+  }
+
+  <app-civic-toast-host [toast]="civicToast.toast()" (dismiss)="civicToast.dismissToast()" />
+</div>

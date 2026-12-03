@@ -1,0 +1,8 @@
+{
+  "name": "canete-seguro-e2e",
+  "private": true,
+  "description": "Only what the Selenium tests need, so a computer can run them without installing Angular.",
+  "dependencies": {
+    "selenium-webdriver": "4.51.0"
+  }
+}

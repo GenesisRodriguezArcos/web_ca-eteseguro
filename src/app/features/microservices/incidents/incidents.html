@@ -1,0 +1,2461 @@
+<!-- ========================================== -->
+
+<!-- COMPONENTES DE SUPERPOSICIÓN (Modales, Loading) -->
+
+<!-- ========================================== -->
+
+@if (isOpeningDetail) {
+  <div class="fixed inset-0 z-[9999] bg-black/70 flex flex-col items-center justify-center">
+    <div
+      class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-orange-500 mb-4"
+    ></div>
+    <h2 class="text-white text-xl font-semibold tracking-wide shadow-black drop-shadow-md">
+      Abriendo detalle...
+    </h2>
+  </div>
+}
+
+<app-incident-history
+  [isOpen]="isHistoryOpen"
+  [notifications]="notifications()"
+  (closed)="onToggleHistory()"
+>
+</app-incident-history>
+
+<app-incident-create
+  [isOpen]="isCreateModalOpen"
+  [isSaving]="isSavingIncident"
+  [formState]="createFormState"
+  (formStateChange)="onCreateFormStateChange($event)"
+  (closed)="onCloseCreateModal()"
+  (incidentCreated)="onIncidentCreated($event)"
+>
+</app-incident-create>
+
+<!-- ========================================== -->
+
+<!-- CONTENEDOR PRINCIPAL -->
+
+<!-- Maneja la estructura general de la pantalla dividida -->
+
+<!-- ========================================== -->
+
+<div class="flex-1 flex min-w-0 relative h-full">
+  <!-- ========================================== -->
+
+  <!-- COLUMNA LISTA -->
+
+  <!-- Cambia de tamaño: Ocupa toda la pantalla en Pre-sala o se vuelve barra lateral en Master-Detail -->
+
+  <!-- ========================================== -->
+
+  <section
+    id="listCol"
+    class="flex flex-col min-w-0 transition-all duration-500 ease-in-out"
+    [ngClass]="
+      !selectedIncident
+        ? 'w-full bg-gray-50 h-full'
+        : 'w-full md:w-[23.75rem] max-w-full shrink-0 bg-white border-r border-gray-200 hidden md:flex'
+    "
+  >
+    <!-- ========================================== -->
+
+    <!-- VISTA LOBBY / PRE-SALA -->
+
+    <!-- Se muestra a pantalla completa cuando no hay un incidente seleccionado -->
+
+    <!-- ========================================== -->
+
+    @if (!selectedIncident) {
+      <div id="lobbyContent" class="flex-1 min-h-0 flex flex-col civic-motion--fade-in">
+        <div class="px-6 md:px-10 pt-8 pb-5 shrink-0">
+          <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+            <div>
+              <h1 class="text-2xl font-black text-gray-900 flex items-center gap-2">
+                <span aria-hidden="true" class="material-symbols-outlined !text-3xl text-red-700"
+                  >emergency</span
+                >
+                Centro de Gestión de Emergencias
+              </h1>
+              <p class="text-sm text-gray-600 font-medium mt-0.5">
+                Vista de entidad · Emergencias asignadas a tu entidad
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                (click)="onLoadIncidents()"
+                title="Refrescar"
+                aria-label="Refrescar incidentes"
+                class="h-10 w-10 rounded-full hover:bg-gray-200/70 flex items-center justify-center text-gray-700"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-xl">refresh</span>
+              </button>
+              <!-- Dropdown Exportar Reporte de Listado de Incidentes -->
+              @if (canExport) {
+                <div class="relative">
+                  <button
+                    (click)="$event.stopPropagation(); onToggleExportListingMenu()"
+                    aria-label="Exportar listado de incidentes"
+                    [disabled]="isExportingReport || !filteredIncidents.length"
+                    title="Exportar reporte de incidencias (PDF / Excel)"
+                    class="h-10 flex items-center gap-1.5 px-3.5 rounded-lg bg-white hover:bg-gray-50 text-gray-700 font-bold text-sm border border-gray-200 shadow-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="material-symbols-outlined !text-lg text-gray-600"
+                      [class.animate-spin]="isExportingReport"
+                      >{{ isExportingReport ? 'progress_activity' : 'download' }}</span
+                    >
+                    <span>{{ isExportingReport ? 'Generando…' : 'Reportes' }}</span>
+                    <span
+                      aria-hidden="true"
+                      class="material-symbols-outlined !text-sm text-gray-600 transition-transform"
+                      [class.rotate-180]="isListExportMenuOpen"
+                      >expand_more</span
+                    >
+                  </button>
+                  @if (isListExportMenuOpen) {
+                    <div
+                      (click)="$event.stopPropagation()"
+                      class="absolute right-0 mt-1.5 w-52 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-50 civic-motion--fade-in text-xs divide-y divide-gray-100"
+                    >
+                      <button
+                        (click)="onExecuteListingExport('pdf')"
+                        class="w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 hover:bg-red-50 text-gray-700 hover:text-red-700 transition-colors font-medium cursor-pointer"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="material-symbols-outlined !text-lg text-red-700"
+                          >picture_as_pdf</span
+                        >
+                        <div>
+                          <p class="font-bold text-gray-800">Reporte PDF</p>
+                          <p class="text-[11px] text-gray-600">Listado actual filtrado</p>
+                        </div>
+                      </button>
+                      <button
+                        (click)="onExecuteListingExport('excel')"
+                        class="w-full text-left px-3.5 py-2.5 flex items-center gap-2.5 hover:bg-emerald-50 text-gray-700 hover:text-emerald-700 transition-colors font-medium cursor-pointer"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="material-symbols-outlined !text-lg text-emerald-700"
+                          >table_view</span
+                        >
+                        <div>
+                          <p class="font-bold text-gray-800">Reporte Excel</p>
+                          <p class="text-[11px] text-gray-600">Datos tabulares en XLSX</p>
+                        </div>
+                      </button>
+                    </div>
+                  }
+                </div>
+              }
+              <button
+                aria-label="Historial"
+                (click)="onToggleHistory()"
+                title="Historial"
+                class="relative h-10 w-10 rounded-full hover:bg-gray-200/70 flex items-center justify-center text-gray-700"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-xl"
+                  >notifications</span
+                >
+                @if (notifications().length > 0) {
+                  <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+                }
+              </button>
+              <button
+                (click)="onShowLobbyTutorial()"
+                title="Guía"
+                aria-label="Abrir guía de incidencias"
+                class="relative h-10 w-10 rounded-full hover:bg-gray-200/70 flex items-center justify-center text-indigo-600"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-xl">help</span>
+              </button>
+              @if (canAttend()) {
+                <button
+                  (click)="onOpenCreateModal()"
+                  class="h-10 flex items-center gap-1.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm"
+                >
+                  <span aria-hidden="true" class="material-symbols-outlined !text-lg">add</span
+                  >Nueva incidencia
+                </button>
+              }
+            </div>
+          </div>
+          <div class="relative mb-6 max-w-2xl">
+            <span
+              aria-hidden="true"
+              class="material-symbols-outlined !text-lg text-gray-600 absolute left-4 top-1/2 -translate-y-1/2"
+              >search</span
+            >
+            <input
+              type="text"
+              [(ngModel)]="lobbySearch"
+              (ngModelChange)="onApplyLobbyFilters()"
+              placeholder="Buscar por código, dirección u operador..."
+              class="w-full pl-11 pr-4 py-3 text-sm rounded-xl border border-gray-200 bg-white shadow-sm focus:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-500"
+            />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <button
+              (click)="onSetFilter('verificar')"
+              [attr.data-active]="currentFilter === 'verificar'"
+              class="incidents__stat text-left bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-4 text-amber-700 hover:border-amber-300"
+            >
+              <div
+                class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center shrink-0"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-2xl"
+                  >pending_actions</span
+                >
+              </div>
+              <div>
+                <p class="text-2xl font-black text-gray-900 leading-none">{{ toVerifyCount }}</p>
+                <p class="text-xs font-bold text-gray-700 mt-1">Por verificar</p>
+              </div>
+            </button>
+            <button
+              (click)="onSetFilter('atencion')"
+              [attr.data-active]="currentFilter === 'atencion'"
+              class="incidents__stat text-left bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-4 text-emerald-700 hover:border-emerald-300"
+            >
+              <div
+                class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-2xl"
+                  >local_shipping</span
+                >
+              </div>
+              <div>
+                <p class="text-2xl font-black text-gray-900 leading-none">{{ attendingCount }}</p>
+                <p class="text-xs font-bold text-gray-700 mt-1">En atención</p>
+              </div>
+            </button>
+            <button
+              (click)="onSetFilter('cerrado')"
+              [attr.data-active]="currentFilter === 'cerrado'"
+              class="incidents__stat text-left bg-white border border-gray-200 rounded-xl p-4 flex items-center gap-4 text-gray-700 hover:border-gray-300"
+            >
+              <div
+                class="w-11 h-11 rounded-xl bg-gray-100 flex items-center justify-center shrink-0"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-2xl">task_alt</span>
+              </div>
+              <div>
+                <p class="text-2xl font-black text-gray-900 leading-none">{{ closedCount }}</p>
+                <p class="text-xs font-bold text-gray-700 mt-1">Cerrados</p>
+              </div>
+            </button>
+          </div>
+        </div>
+        <div class="px-6 md:px-10 pb-10 flex-1">
+          @if (filteredIncidents.length > 0) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+              @for (inc of filteredIncidents; track inc) {
+                <button
+                  (click)="onOpenDetail(inc)"
+                  class="incidents__card text-left bg-white border border-gray-200 rounded-xl p-4 flex flex-col gap-3 relative overflow-hidden group"
+                >
+                  @if (
+                    inc.currentStatus === 'VERIFICACION_PENDIENTE' ||
+                    inc.currentStatus === 'NUEVO' ||
+                    inc._isPendingSupport
+                  ) {
+                    <div class="absolute -top-1 -right-1 w-3 h-3">
+                      <span
+                        class="absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping"
+                        [ngClass]="inc._isPendingSupport ? 'bg-indigo-400' : 'bg-red-400'"
+                      ></span>
+                      <span
+                        class="relative inline-flex rounded-full h-2 w-2 m-0.5"
+                        [ngClass]="inc._isPendingSupport ? 'bg-indigo-600' : 'bg-red-500'"
+                      ></span>
+                    </div>
+                  }
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      <div
+                        class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-lg shrink-0"
+                      >
+                        {{ inc._typeIcon || '🚨' }}
+                      </div>
+                      <div class="min-w-0">
+                        <p class="text-sm font-bold text-gray-800 lg:truncate">
+                          {{ inc._typeLabel || inc.emergencyType }}
+                        </p>
+                        <p class="text-[11px] text-gray-600 font-mono lg:truncate">
+                          {{ inc.trackingCode }}
+                        </p>
+                      </div>
+                    </div>
+                    <span class="text-[10px] text-gray-600 shrink-0 mt-1">{{
+                      inc._formattedDate
+                    }}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-gray-50">
+                    <span
+                      class="px-1.5 py-0.5 rounded text-[10px] font-bold border"
+                      [ngClass]="inc._statusClassName"
+                      >{{ inc._statusLabel }}</span
+                    >
+                    <span
+                      class="px-1.5 py-0.5 rounded text-[10px] font-bold border"
+                      [ngClass]="inc._visualSeverityClassName"
+                      >{{ inc._visualSeverityLabel }}</span
+                    >
+                    @if (inc._isPendingSupport) {
+                      <span
+                        class="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-indigo-50 text-indigo-700 border-indigo-200"
+                        >🤝 Apoyo Solicitado</span
+                      >
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          }
+          @if (filteredIncidents.length === 0) {
+            <div class="flex flex-col items-center justify-center text-center py-20 text-gray-600">
+              <span aria-hidden="true" class="material-symbols-outlined !text-4xl mb-2 opacity-50"
+                >search_off</span
+              >
+              <p class="text-sm font-bold">No hay incidentes con ese filtro o búsqueda</p>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ========================================== -->
+
+    <!-- VISTA DOCKED / LISTA COMPACTA -->
+
+    <!-- Se muestra como lista lateral cuando hay un incidente seleccionado -->
+
+    <!-- ========================================== -->
+
+    @if (selectedIncident) {
+      <div
+        id="dockedContent"
+        class="flex-1 min-h-0 flex flex-col bg-white h-full civic-motion--fade-in"
+      >
+        <div
+          class="h-16 shrink-0 flex items-center justify-between px-4 border-b border-gray-100 bg-white"
+        >
+          <div>
+            <h1 class="text-base font-black text-gray-900 flex items-center gap-1.5">
+              <span aria-hidden="true" class="material-symbols-outlined !text-xl text-red-700"
+                >emergency</span
+              >Incidentes
+            </h1>
+            <p class="text-[11px] text-gray-600 font-semibold -mt-0.5">
+              {{ filteredIncidents.length }} incidentes listados
+            </p>
+          </div>
+          <div class="flex items-center gap-1">
+            <button
+              (click)="onLoadIncidents()"
+              title="Refrescar"
+              aria-label="Refrescar incidentes"
+              class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-700"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined !text-lg">refresh</span>
+            </button>
+            @if (canExport) {
+              <div class="relative">
+                <button
+                  (click)="$event.stopPropagation(); onToggleExportListingMenu()"
+                  aria-label="Exportar listado de incidentes"
+                  [disabled]="isExportingReport || !filteredIncidents.length"
+                  title="Exportar reporte del listado"
+                  class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-700 cursor-pointer disabled:opacity-40"
+                >
+                  <span aria-hidden="true" class="material-symbols-outlined !text-lg"
+                    >download</span
+                  >
+                </button>
+                @if (isListExportMenuOpen) {
+                  <div
+                    (click)="$event.stopPropagation()"
+                    class="absolute left-0 mt-1.5 w-44 bg-white border border-gray-200 rounded-lg shadow-xl py-1 z-50 civic-motion--fade-in text-xs divide-y divide-gray-100"
+                  >
+                    <button
+                      (click)="onExecuteListingExport('pdf')"
+                      class="w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-red-50 text-gray-700 hover:text-red-700 transition-colors font-medium cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined !text-base text-red-700"
+                        >picture_as_pdf</span
+                      >
+                      <span>Lista en PDF</span>
+                    </button>
+                    <button
+                      (click)="onExecuteListingExport('excel')"
+                      class="w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-emerald-50 text-gray-700 hover:text-emerald-700 transition-colors font-medium cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined !text-base text-emerald-700"
+                        >table_view</span
+                      >
+                      <span>Lista en Excel</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            @if (canAttend()) {
+              <button
+                (click)="onOpenCreateModal()"
+                title="Nueva incidencia"
+                aria-label="Crear nueva incidencia"
+                class="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-lg">add</span>
+              </button>
+            }
+          </div>
+        </div>
+        <div class="px-3 pt-3 pb-2 shrink-0 space-y-2 border-b border-gray-100 bg-white">
+          <div class="relative">
+            <span
+              aria-hidden="true"
+              class="material-symbols-outlined !text-base text-gray-600 absolute left-3 top-1/2 -translate-y-1/2"
+              >search</span
+            >
+            <input
+              type="text"
+              [(ngModel)]="lobbySearch"
+              (ngModelChange)="onApplyLobbyFilters()"
+              placeholder="Buscar código, dirección, operador..."
+              class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-500"
+            />
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto pb-0.5">
+            <button
+              (click)="onSetFilter('verificar')"
+              [ngClass]="
+                currentFilter === 'verificar'
+                  ? 'bg-amber-100 text-amber-800 border-amber-300'
+                  : 'bg-amber-50 text-amber-700 border-amber-200'
+              "
+              class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+            >
+              Por verificar
+            </button>
+            <button
+              (click)="onSetFilter('atencion')"
+              [ngClass]="
+                currentFilter === 'atencion'
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              "
+              class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+            >
+              En atención
+            </button>
+            <button
+              (click)="onSetFilter('cerrado')"
+              [ngClass]="
+                currentFilter === 'cerrado'
+                  ? 'bg-gray-200 text-gray-700 border-gray-300'
+                  : 'bg-gray-100 text-gray-600 border-gray-200'
+              "
+              class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0"
+            >
+              Cerrados
+            </button>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto divide-y divide-gray-50 bg-white">
+          @for (inc of filteredIncidents; track inc) {
+            <div
+              appKeyClick
+              (click)="onOpenDetail(inc)"
+              [ngClass]="
+                inc.id === selectedIncident.id
+                  ? 'bg-blue-50 border-blue-200'
+                  : 'hover:bg-gray-50 border-transparent'
+              "
+              class="p-3.5 flex gap-3 cursor-pointer border-l-4 transition-colors"
+            >
+              <div
+                class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-lg shrink-0"
+              >
+                {{ inc._typeIcon || '🚨' }}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-sm font-bold text-gray-800 lg:truncate">
+                    {{ inc._typeLabel || inc.emergencyType }}
+                  </p>
+                  <span class="text-[10px] text-gray-600 shrink-0">{{ inc._formattedDate }}</span>
+                </div>
+                <p class="text-[11px] text-gray-600 font-mono lg:truncate">
+                  {{ inc.trackingCode }}
+                </p>
+                <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                  <span
+                    class="px-1.5 py-0.5 rounded text-[10px] font-bold border"
+                    [ngClass]="inc._statusClassName"
+                    >{{ inc._statusLabel }}</span
+                  >
+                  <span
+                    class="px-1.5 py-0.5 rounded text-[10px] font-bold border"
+                    [ngClass]="inc._visualSeverityClassName"
+                    >{{ inc._visualSeverityLabel }}</span
+                  >
+                  @if (inc._isPendingSupport) {
+                    <span
+                      class="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-indigo-50 text-indigo-700 border-indigo-200"
+                      >🤝 Apoyo Solicitado</span
+                    >
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <!-- ========================================== -->
+
+  <!-- COLUMNA WORKSPACE / DETALLES (MASTER-DETAIL) -->
+
+  <!-- Se desliza desde la derecha al seleccionar un incidente -->
+
+  <!-- ========================================== -->
+
+  @if (selectedIncident) {
+    <section
+      id="workspaceCol"
+      class="flex-1 min-w-0 flex flex-col bg-gray-50 h-full relative incidents__detail--entering"
+    >
+      <!-- Header de Detalles -->
+      <header class="shrink-0 bg-white border-b border-gray-200 px-5 pt-3">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="flex items-start gap-2">
+            <button
+              aria-label="Cerrar detalle"
+              (click)="onCloseDetail()"
+              class="w-9 h-9 mt-0.5 rounded-full hover:bg-gray-100 items-center justify-center text-gray-700 shrink-0 hidden md:flex"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined">close</span>
+            </button>
+            <button
+              aria-label="Cerrar detalle"
+              (click)="onCloseDetail()"
+              class="w-9 h-9 mt-0.5 rounded-full hover:bg-gray-100 items-center justify-center text-gray-700 shrink-0 md:hidden flex"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div>
+              <p class="text-[10px] uppercase tracking-wider font-bold text-gray-600">
+                Mesa de trabajo operativa
+              </p>
+              <h2 class="text-lg font-black text-gray-900 mt-0.5 flex items-center gap-2 flex-wrap">
+                <span class="text-xl leading-none">{{ selectedIncident._typeIcon }}</span>
+                <span>{{ selectedIncident._typeLabel }}</span>
+                <span
+                  class="font-mono text-[13px] text-gray-700 font-medium bg-gray-50 px-2 py-0.5 rounded border border-gray-200"
+                  >{{ selectedIncident.trackingCode }}</span
+                >
+              </h2>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- Dropdown Exportar -->
+            @if (canExport) {
+              <div class="relative">
+                <button
+                  (click)="$event.stopPropagation(); onToggleExportMenu()"
+                  [disabled]="isExportingReport"
+                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-md transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="material-symbols-outlined !text-sm text-gray-600"
+                    [class.animate-spin]="isExportingReport"
+                    >{{ isExportingReport ? 'progress_activity' : 'download' }}</span
+                  >
+                  <span>{{ isExportingReport ? 'Generando…' : 'Exportar' }}</span>
+                  <span
+                    aria-hidden="true"
+                    class="material-symbols-outlined !text-xs transition-transform"
+                    [class.rotate-180]="isExportMenuOpen"
+                    >expand_more</span
+                  >
+                </button>
+                @if (isExportMenuOpen) {
+                  <div
+                    (click)="$event.stopPropagation()"
+                    class="absolute right-0 mt-1 w-44 bg-white border border-gray-200 rounded-lg shadow-xl py-1 z-50 civic-motion--fade-in text-xs divide-y divide-gray-100"
+                  >
+                    <button
+                      (click)="onExecuteExport('pdf')"
+                      class="w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-red-50 text-gray-700 hover:text-red-700 transition-colors font-medium cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined !text-base text-red-700"
+                        >picture_as_pdf</span
+                      >
+                      <span>Descargar PDF</span>
+                    </button>
+                    <button
+                      (click)="onExecuteExport('excel')"
+                      class="w-full text-left px-3 py-2 flex items-center gap-2 hover:bg-emerald-50 text-gray-700 hover:text-emerald-700 transition-colors font-medium cursor-pointer"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined !text-base text-emerald-700"
+                        >table_view</span
+                      >
+                      <span>Descargar Excel</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            <div class="w-px h-6 bg-gray-200 mx-1"></div>
+            <button
+              aria-label="Guía de esta sección"
+              (click)="onToggleTutorial()"
+              title="Guía de esta sección"
+              class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-md transition-colors"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined !text-sm">help</span
+              ><span class="hidden lg:inline">Guía</span>
+            </button>
+            <button
+              aria-label="Sala de Crisis"
+              (click)="onOpenChat(selectedIncident)"
+              class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-gray-900 hover:bg-gray-800 rounded-md transition-colors"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined !text-sm">forum</span
+              ><span class="hidden lg:inline">Sala de Crisis</span>
+            </button>
+          </div>
+        </div>
+        <!-- Navegación de pestañas internas del detalle -->
+        <nav class="flex flex-wrap gap-1 -mb-px">
+          <button
+            (click)="onChangeTab('DETALLE')"
+            [ngClass]="
+              activeTab === 'DETALLE'
+                ? 'border-blue-500 text-blue-600'
+                : 'border-transparent text-gray-700 hover:text-gray-700 hover:border-gray-300'
+            "
+            class="flex items-center gap-1.5 pb-2.5 px-2 border-b-2 font-bold text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined !text-base text-sky-700"
+              >assignment</span
+            >Detalles
+          </button>
+          @if (canAttend()) {
+            <button
+              (click)="onChangeTab('DESPACHO')"
+              [disabled]="
+                selectedIncident.currentStatus === 'CERRADO' ||
+                selectedIncident.currentStatus === 'VERIFICACION_PENDIENTE' ||
+                selectedIncident.currentStatus === 'RESUELTO' ||
+                selectedIncident.currentStatus === 'ELIMINADO' ||
+                isPendingSupportForMyEntity(selectedIncident)
+              "
+              [ngClass]="
+                activeTab === 'DESPACHO'
+                  ? 'border-rose-500 text-rose-600'
+                  : 'border-transparent text-gray-700 hover:text-gray-700 hover:border-gray-300'
+              "
+              class="flex items-center gap-1.5 pb-2.5 px-2 border-b-2 font-bold text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined !text-base text-rose-700"
+                >fire_truck</span
+              >Despacho
+            </button>
+          }
+          @if (canAttend()) {
+            <button
+              (click)="onChangeTab('ESCALAMIENTO')"
+              [disabled]="
+                selectedIncident.currentStatus === 'CERRADO' ||
+                selectedIncident.currentStatus === 'VERIFICACION_PENDIENTE' ||
+                selectedIncident.currentStatus === 'RESUELTO' ||
+                selectedIncident.currentStatus === 'ELIMINADO' ||
+                isPendingSupportForMyEntity(selectedIncident)
+              "
+              [ngClass]="
+                activeTab === 'ESCALAMIENTO'
+                  ? 'border-orange-500 text-orange-700'
+                  : 'border-transparent text-gray-700 hover:text-gray-700 hover:border-gray-300'
+              "
+              class="flex items-center gap-1.5 pb-2.5 px-2 border-b-2 font-bold text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined !text-base text-orange-700"
+                >sync</span
+              >Escalamiento
+            </button>
+          }
+          <button
+            (click)="onChangeTab('BITACORA')"
+            [ngClass]="
+              activeTab === 'BITACORA'
+                ? 'border-purple-500 text-purple-600'
+                : 'border-transparent text-gray-700 hover:text-gray-700 hover:border-gray-300'
+            "
+            class="flex items-center gap-1.5 pb-2.5 px-2 border-b-2 font-bold text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined !text-base text-purple-600"
+              >history</span
+            >Bitácora
+          </button>
+          <button
+            (click)="onChangeTab('EVIDENCIAS')"
+            [ngClass]="
+              activeTab === 'EVIDENCIAS'
+                ? 'border-amber-500 text-amber-700'
+                : 'border-transparent text-gray-700 hover:text-gray-700 hover:border-gray-300'
+            "
+            class="flex items-center gap-1.5 pb-2.5 px-2 border-b-2 font-bold text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined !text-base text-amber-700"
+              >folder_special</span
+            >Evidencias
+          </button>
+          <button
+            (click)="onChangeTab('ALERTAS')"
+            [ngClass]="
+              activeTab === 'ALERTAS'
+                ? 'border-red-500 text-red-700'
+                : 'border-transparent text-gray-700 hover:text-gray-700 hover:border-gray-300'
+            "
+            class="flex items-center gap-1.5 pb-2.5 px-2 border-b-2 font-bold text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined !text-base text-red-700"
+              >emergency</span
+            >Alertas y Ciudadanos
+          </button>
+          <button
+            (click)="onChangeTab('CASTIGOS')"
+            [ngClass]="
+              activeTab === 'CASTIGOS'
+                ? 'border-rose-500 text-rose-600'
+                : 'border-transparent text-gray-700 hover:text-gray-700 hover:border-gray-300'
+            "
+            class="flex items-center gap-1.5 pb-2.5 px-2 border-b-2 font-bold text-[13px] transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-blue-500 focus-visible:outline-offset-2"
+          >
+            <span aria-hidden="true" class="material-symbols-outlined !text-base text-rose-700"
+              >gavel</span
+            >Sanciones y Castigos
+          </button>
+        </nav>
+      </header>
+      <!-- Tip Banner para el tutorial (oculto en Escalamiento para maximizar espacio vertical) -->
+      @if (isHelpBannerVisible && activeTab !== 'ESCALAMIENTO') {
+        <div
+          class="shrink-0 bg-indigo-50/70 border-b border-indigo-100 px-5 py-2 flex items-center justify-between gap-3"
+        >
+          <p class="text-[12px] text-indigo-700 flex items-center gap-1.5">
+            <span aria-hidden="true" class="material-symbols-outlined !text-base">info</span>
+            <span>{{ tipsByTab[activeTab].short }}</span>
+          </p>
+          <div class="flex items-center gap-3 shrink-0">
+            <button
+              (click)="onToggleTutorial()"
+              class="text-[11px] font-bold text-indigo-700 hover:text-indigo-900 underline underline-offset-2"
+            >
+              Ver guía completa
+            </button>
+            <button
+              aria-label="Cerrar ayuda"
+              (click)="onCloseHelpBanner()"
+              class="text-indigo-600 hover:text-indigo-600"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined !text-base">close</span>
+            </button>
+          </div>
+        </div>
+      }
+      <!-- PANELES DE CONTENIDO DE PESTAÑAS -->
+      <div class="flex-1 overflow-y-auto relative">
+        <!-- Panel de Detalles -->
+        @if (activeTab === 'DETALLE') {
+          <div class="p-5">
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 max-w-6xl">
+              <div class="xl:col-span-2 space-y-5">
+                <div class="flex flex-wrap gap-8 bg-white border border-gray-200 rounded-xl p-4">
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-gray-600 font-bold">
+                      Estado actual
+                    </p>
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 mt-1 rounded-md text-[11px] font-bold border"
+                      [ngClass]="selectedIncident._statusClassName"
+                      >{{ selectedIncident._statusLabel }}</span
+                    >
+                  </div>
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-gray-600 font-bold">
+                      Gravedad reportada
+                    </p>
+                    <span
+                      class="inline-flex items-center px-2 py-0.5 mt-1 rounded-md text-[11px] font-bold border"
+                      [ngClass]="selectedIncident._visualSeverityClassName"
+                      >{{ selectedIncident._visualSeverityLabel }}</span
+                    >
+                  </div>
+                  <div>
+                    <p class="text-[10px] uppercase tracking-wider text-gray-600 font-bold">
+                      Tiempo de reporte
+                    </p>
+                    <p class="text-[13px] font-semibold text-gray-700 mt-1">
+                      {{ selectedIncident._formattedDate }}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  class="relative w-full h-[380px] rounded-xl overflow-hidden shadow-sm border border-gray-200 incidents__map bg-gray-100"
+                >
+                  <app-osm-map
+                    height="100%"
+                    [center]="mapCenter"
+                    [zoom]="mapZoom"
+                    [markers]="mapMarkers"
+                  />
+                  <div
+                    class="absolute bottom-4 left-4 bg-white/95 backdrop-blur-sm p-3 rounded-lg shadow-md border border-gray-200 text-xs space-y-2 z-10"
+                  >
+                    <div class="flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span
+                      ><span class="font-medium text-gray-700">Incidente Activo</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span
+                      ><span class="font-medium text-gray-700">Unidades Disponibles</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- Acciones Operativas -->
+              <div class="space-y-5">
+                @if (!canAttend()) {
+                  <div
+                    class="bg-gray-50 border border-gray-200 rounded-xl p-4 text-xs text-gray-600"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="material-symbols-outlined !text-base align-middle mr-1"
+                      >visibility</span
+                    >
+                    Vista de solo lectura: la atención la realiza el personal de la entidad
+                    responsable.
+                  </div>
+                }
+                @if (canAttend()) {
+                  <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-4">
+                    <h4
+                      class="text-[12px] uppercase tracking-wider font-black text-blue-800 mb-3 flex items-center gap-2"
+                    >
+                      <span aria-hidden="true" class="material-symbols-outlined !text-base"
+                        >settings_suggest</span
+                      >Acciones Operativas
+                    </h4>
+                    <!-- Solicitud de Apoyo Entrante: Botón Atender -->
+                    @if (isPendingSupportForMyEntity(selectedIncident)) {
+                      <div
+                        class="bg-white p-3.5 rounded-lg border-2 border-indigo-200 mb-3 space-y-3 shadow-xs civic-motion--fade-in"
+                      >
+                        <div class="flex items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            class="material-symbols-outlined text-indigo-600 !text-xl shrink-0 mt-0.5"
+                            >handshake</span
+                          >
+                          <div class="space-y-1">
+                            <div class="font-bold flex items-center gap-1.5 text-gray-900 text-sm">
+                              <span>Solicitud de Apoyo Entrante</span>
+                              <span
+                                class="text-[10px] bg-indigo-100 text-indigo-800 px-1.5 py-0.5 rounded font-bold"
+                                >Interinstitucional</span
+                              >
+                            </div>
+                            <p class="text-xs text-gray-600 leading-snug">
+                              Tu entidad fue convocada para apoyar este caso. Pulsa <b>Atender</b>
+                              para asumir la atención operativa del apoyo y habilitar las
+                              operaciones de despacho.
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          (click)="onTakeIncident()"
+                          [disabled]="
+                            !canOperateIncident(selectedIncident) || isProcessingAction || isClosing
+                          "
+                          class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-lg text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                        >
+                          <span aria-hidden="true" class="material-symbols-outlined !text-base"
+                            >support_agent</span
+                          >
+                          {{ isProcessingAction ? 'Asignando despacho...' : 'Atender' }}
+                        </button>
+                      </div>
+                    }
+                    <!-- Banner de Modo Supervisión / Restricción de Operación -->
+                    @if (!canOperateIncident(selectedIncident)) {
+                      <div
+                        class="bg-amber-50 border border-amber-200/80 rounded-xl p-3.5 mb-3 text-xs text-amber-900 shadow-xs flex items-start gap-2.5"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="material-symbols-outlined text-amber-700 !text-xl shrink-0 mt-0.5"
+                          >shield_person</span
+                        >
+                        <div class="space-y-1">
+                          <div class="font-bold flex items-center gap-1.5 text-amber-950">
+                            <span>Modo Supervisión</span>
+                            <span
+                              class="text-[10px] bg-amber-200 text-amber-800 px-1.5 py-0.5 rounded font-mono font-medium"
+                              >SOLO LECTURA</span
+                            >
+                          </div>
+                          <p class="text-amber-800 leading-relaxed">
+                            Usted no pertenece a la entidad o municipalidad correspondiente para
+                            operar sobre este incidente. Puede auditar la información, pero las
+                            acciones operativas están restringidas a la entidad asignada.
+                          </p>
+                        </div>
+                      </div>
+                    }
+                    @if (selectedIncident.currentStatus === 'CERRADO') {
+                      <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 shadow-sm mt-4">
+                        <h4
+                          class="text-[12px] uppercase tracking-wider font-black text-gray-700 mb-2 flex items-center gap-2"
+                        >
+                          <span aria-hidden="true" class="material-symbols-outlined text-base"
+                            >lock</span
+                          >
+                          Incidente Cerrado
+                        </h4>
+                        <p class="text-xs text-gray-700 mb-4">
+                          Este incidente ha finalizado. Acciones bloqueadas para preservar
+                          auditoría.
+                        </p>
+                        <div class="border-t border-gray-200 pt-4">
+                          <label class="block text-[11px] font-bold text-gray-600 mb-1"
+                            >Motivo de Reapertura (Auditoría)</label
+                          >
+                          <textarea
+                            [(ngModel)]="reopeningReason"
+                            rows="2"
+                            class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500 mb-2 resize-none bg-white"
+                          ></textarea>
+                          <button
+                            (click)="onReopenIncident()"
+                            [disabled]="
+                              !canOperateIncident(selectedIncident) ||
+                              isProcessingAction ||
+                              !reopeningReason.trim()
+                            "
+                            class="w-full bg-amber-700 hover:bg-amber-800 text-white font-bold py-2 px-4 rounded-lg text-sm transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                          >
+                            <span aria-hidden="true" class="material-symbols-outlined text-sm"
+                              >lock_open</span
+                            >{{ isProcessingAction ? 'Reaperturando...' : 'Reaperturar Incidente' }}
+                          </button>
+                        </div>
+                      </div>
+                    }
+                    @if (
+                      selectedIncident.currentStatus === 'VERIFICACION_PENDIENTE' &&
+                      !isPendingSupportForMyEntity(selectedIncident)
+                    ) {
+                      <div class="bg-white p-3 rounded-lg border border-blue-200 mb-3 space-y-3">
+                        <label class="block text-[11px] font-bold text-gray-600"
+                          >Confirmar Gravedad Real</label
+                        >
+                        <select
+                          [(ngModel)]="selectedSeverity"
+                          class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500"
+                        >
+                          <option value="ALTA">Alta (Crítica)</option>
+                          <option value="MEDIA">Media</option>
+                          <option value="BAJA">Baja</option>
+                        </select>
+                        <button
+                          (click)="onVerifyIncident()"
+                          [disabled]="
+                            !canOperateIncident(selectedIncident) || isVerifying || isClosing
+                          "
+                          class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg text-sm transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          {{ isVerifying ? 'Verificando...' : 'Verificar y Atender' }}
+                        </button>
+                      </div>
+                    }
+                    @if (
+                      selectedIncident.currentStatus !== 'CERRADO' &&
+                      selectedIncident.currentStatus !== 'ELIMINADO' &&
+                      selectedIncident.currentStatus !== 'VERIFICACION_PENDIENTE' &&
+                      !isPendingSupportForMyEntity(selectedIncident)
+                    ) {
+                      <div class="mt-4 pt-4 border-t border-blue-200">
+                        <textarea
+                          [(ngModel)]="operatorNote"
+                          rows="2"
+                          placeholder="Registrar observación o novedad..."
+                          class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500 mb-2 resize-none"
+                        ></textarea>
+                        <button
+                          (click)="onAddNoteManual()"
+                          [disabled]="
+                            !canOperateIncident(selectedIncident) ||
+                            isProcessingAction ||
+                            !operatorNote.trim()
+                          "
+                          class="w-full bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-2 px-4 rounded-lg text-sm transition-colors disabled:opacity-50"
+                        >
+                          Agregar a Bitácora
+                        </button>
+                      </div>
+                    }
+                    @if (
+                      selectedIncident.currentStatus !== 'CERRADO' &&
+                      selectedIncident.currentStatus !== 'ELIMINADO' &&
+                      !isPendingSupportForMyEntity(selectedIncident)
+                    ) {
+                      <div class="mt-4 pt-4 border-t border-blue-200">
+                        <textarea
+                          [(ngModel)]="closureResolution"
+                          rows="2"
+                          placeholder="Detalle de la resolución final..."
+                          class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-red-400 focus-visible:ring-2 focus-visible:ring-red-400 mb-2 resize-none"
+                        ></textarea>
+                        <button
+                          (click)="onCloseIncident()"
+                          [disabled]="
+                            !canOperateIncident(selectedIncident) ||
+                            isProcessingAction ||
+                            !closureResolution.trim()
+                          "
+                          class="w-full bg-red-50 border border-red-200 text-red-700 hover:bg-red-100 font-bold py-2 px-4 rounded-lg text-sm transition-colors disabled:opacity-50"
+                        >
+                          {{ isProcessingAction ? 'Cerrando...' : 'Cerrar Incidencia' }}
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+                @if (incidentBaseSelected?.assignedUnits?.length) {
+                  <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <h4
+                      class="text-[12px] uppercase tracking-wider font-black text-gray-700 mb-3 flex items-center gap-2"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined !text-base text-emerald-700"
+                        >local_shipping</span
+                      >Unidades en terreno
+                    </h4>
+                    <div class="space-y-2">
+                      @for (u of activeUnitsList; track u) {
+                        <div class="bg-gray-50 border border-gray-200 p-2 rounded-lg">
+                          <div class="flex items-center justify-between mb-2">
+                            <div class="min-w-0">
+                              <span class="text-xs font-bold text-gray-700">{{
+                                u.identifier
+                              }}</span>
+                              @if (u.estimatedMinutes != null || u.distanceKm != null) {
+                                <div
+                                  class="flex items-center gap-1.5 mt-0.5 text-[10px] font-semibold text-emerald-700"
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    class="material-symbols-outlined !text-xs"
+                                    >schedule</span
+                                  >
+                                  <span>
+                                    {{
+                                      u.estimatedMinutes != null
+                                        ? 'ETA ~' + u.estimatedMinutes + ' min'
+                                        : ''
+                                    }}
+                                    {{
+                                      u.distanceKm != null
+                                        ? ' · ' + u.distanceKm.toFixed(1) + ' km'
+                                        : ''
+                                    }}
+                                  </span>
+                                </div>
+                              }
+                            </div>
+                            @if (canAttend() && canOperateIncident(selectedIncident)) {
+                              <button
+                                aria-label="Cancelar despacho de la unidad"
+                                (click)="onCancelDispatch(u.id)"
+                                [disabled]="isProcessingAction"
+                                class="text-red-700 hover:text-red-700"
+                              >
+                                <span aria-hidden="true" class="material-symbols-outlined !text-sm"
+                                  >close</span
+                                >
+                              </button>
+                            }
+                          </div>
+                          @if (canAttend()) {
+                            <div class="flex gap-1">
+                              <button
+                                (click)="onChangeTacticalStatus(u.id, 'EN_RUTA')"
+                                [disabled]="
+                                  !canOperateIncident(selectedIncident) ||
+                                  isProcessingAction ||
+                                  u.currentStatus === 'EN_RUTA'
+                                "
+                                class="flex-1 text-[9px] uppercase font-bold py-1 bg-white border border-blue-200 text-blue-600 rounded hover:bg-blue-50 disabled:opacity-50"
+                              >
+                                En Ruta
+                              </button>
+                              <button
+                                (click)="onChangeTacticalStatus(u.id, 'EN_ESCENA')"
+                                [disabled]="
+                                  !canOperateIncident(selectedIncident) ||
+                                  isProcessingAction ||
+                                  u.currentStatus === 'EN_ESCENA'
+                                "
+                                class="flex-1 text-[9px] uppercase font-bold py-1 bg-white border border-purple-200 text-purple-600 rounded hover:bg-purple-50 disabled:opacity-50"
+                              >
+                                En Escena
+                              </button>
+                              <button
+                                (click)="onChangeTacticalStatus(u.id, 'TRASLADO')"
+                                [disabled]="
+                                  !canOperateIncident(selectedIncident) ||
+                                  isProcessingAction ||
+                                  u.currentStatus === 'TRASLADO'
+                                "
+                                class="flex-1 text-[9px] uppercase font-bold py-1 bg-white border border-orange-200 text-orange-700 rounded hover:bg-orange-50 disabled:opacity-50"
+                              >
+                                Traslado
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+        <!-- Panel Despacho -->
+        @if (activeTab === 'DESPACHO') {
+          <div class="p-5 h-full">
+            <div class="flex flex-col lg:flex-row gap-5 h-[calc(100vh-18rem)] min-h-[420px]">
+              <div
+                class="flex-1 relative rounded-xl overflow-hidden border border-gray-200 min-h-[320px] incidents__map"
+              >
+                <app-osm-map
+                  height="100%"
+                  [center]="mapCenter"
+                  [zoom]="15"
+                  [markers]="mapMarkers"
+                  [lines]="dispatchRoutes"
+                  [shouldFitBounds]="dispatchRoutes.length > 0"
+                />
+                <div
+                  class="absolute inset-0 z-10"
+                  [ngClass]="isDragging ? 'pointer-events-auto' : 'pointer-events-none'"
+                  (dragover)="onDragOver($event)"
+                  (drop)="onDrop($event)"
+                ></div>
+                @if (!canOperateIncident(selectedIncident)) {
+                  <div
+                    class="absolute top-3 left-3 bg-amber-700/95 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg shadow border border-amber-600 flex items-center gap-1.5 z-20"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined !text-sm">lock</span
+                    >Modo supervisión: Despacho deshabilitado
+                  </div>
+                }
+                @if (canOperateIncident(selectedIncident)) {
+                  <div
+                    class="absolute top-3 left-3 bg-white/95 text-[11px] font-bold text-gray-600 px-2.5 py-1.5 rounded-lg shadow-sm border border-gray-200 flex items-center gap-1.5 z-20"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined !text-sm"
+                      >drag_indicator</span
+                    >Arrastra una unidad hasta el incidente para asignarla
+                  </div>
+                }
+              </div>
+              <aside
+                class="w-full lg:w-72 shrink-0 bg-white border border-gray-200 rounded-xl flex flex-col overflow-hidden"
+              >
+                <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                  <h4 class="text-[12px] uppercase tracking-wider font-black text-gray-700">
+                    Unidades disponibles
+                  </h4>
+                  <span
+                    class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full font-bold"
+                    >{{ availableResources.length }}</span
+                  >
+                </div>
+                <div class="flex-1 overflow-y-auto divide-y divide-gray-50">
+                  @for (resource of availableResources; track resource) {
+                    <div
+                      draggable="true"
+                      (dragstart)="onDragStart($event, resource.id!)"
+                      (dragend)="onDragEnd()"
+                      class="p-3 flex items-center gap-3 hover:bg-gray-50 cursor-grab active:cursor-grabbing"
+                    >
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined !text-xl text-emerald-700 bg-emerald-50 rounded-lg p-1.5"
+                        >local_hospital</span
+                      >
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <p class="text-sm font-bold text-gray-800 lg:truncate">
+                            {{ resource.identificador }}
+                          </p>
+                          @if (resource.etaSource === 'LIVE_GPS') {
+                            <span
+                              class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700"
+                              >GPS</span
+                            >
+                          } @else if (resource.etaSource === 'ENTITY_BASE') {
+                            <span
+                              class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700"
+                              >Base</span
+                            >
+                          }
+                        </div>
+                        @if (resource.ubicacionActual || resource.estimatedMinutes != null) {
+                          <p class="text-[11px] text-gray-600">
+                            Distancia: {{ resource.metricasCache?.distancia || '--' }} · ETA:
+                            {{ resource.metricasCache?.eta || '--' }}
+                          </p>
+                        } @else {
+                          <p class="text-[11px] text-gray-700">Sin ubicación GPS</p>
+                        }
+                      </div>
+                      @if (canAttend() && canOperateIncident(selectedIncident)) {
+                        <button
+                          type="button"
+                          (click)="onDispatchResource($event, resource)"
+                          [disabled]="isProcessingAction"
+                          class="shrink-0 px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold transition-colors disabled:opacity-50"
+                          title="Despachar unidad al incidente"
+                        >
+                          Despachar
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (availableResources.length === 0) {
+                    <div class="p-5 text-center text-gray-600 text-sm">
+                      No hay unidades disponibles en tu entidad.
+                    </div>
+                  }
+                </div>
+              </aside>
+            </div>
+          </div>
+        }
+        <!-- Panel Escalamiento (Ocupa todo el espacio disponible) -->
+        @if (activeTab === 'ESCALAMIENTO') {
+          <div class="p-4 md:p-6 w-full">
+            <app-incident-escalation
+              [incident]="incidentBaseSelected!"
+              [emergencyTypesList]="emergencyTypesList"
+              [incidentAlerts]="linkedAlerts"
+              [allIncidents]="incidents()"
+              (operationSuccess)="onSuccessfulEscalation($event)"
+            ></app-incident-escalation>
+          </div>
+        }
+        <!-- Panel Bitácora -->
+        @if (activeTab === 'BITACORA') {
+          <div class="p-5 max-w-3xl">
+            <div class="flex justify-between items-center mb-5">
+              <h4 class="text-sm uppercase tracking-wider font-black text-gray-700">
+                Historial de eventos
+              </h4>
+              <span class="text-xs bg-purple-100 text-purple-800 py-1 px-2 rounded-full font-bold"
+                >{{ incidentBaseSelected?.logEvents?.length || 0 }} registros</span
+              >
+            </div>
+            <div class="relative border-l-2 border-gray-200 ml-3 space-y-6">
+              @for (eventItem of sortedLogbookList; track eventItem) {
+                <div class="relative pl-7">
+                  <span
+                    class="absolute -left-[9px] top-1 w-4 h-4 rounded-full"
+                    [ngClass]="
+                      eventItem.origin === 'SISTEMA' || eventItem.origen === 'SISTEMA'
+                        ? 'bg-gray-300'
+                        : 'bg-blue-500 ring-4 ring-blue-100'
+                    "
+                  ></span>
+                  <div class="bg-white border border-gray-100 rounded-xl p-4">
+                    <div class="flex justify-between items-start mb-1.5">
+                      <div class="flex items-center gap-2">
+                        <span
+                          aria-hidden="true"
+                          class="material-symbols-outlined !text-lg"
+                          [ngClass]="eventItem.iconData.color"
+                          >{{ eventItem.iconData.icon }}</span
+                        >
+                        <h5 class="text-sm font-bold text-gray-800">
+                          {{ eventItem.formattedAction }}
+                        </h5>
+                      </div>
+                      <time
+                        class="text-[11px] font-mono text-gray-600 bg-gray-50 px-2 py-0.5 rounded"
+                        >{{ eventItem.formattedDate }} {{ eventItem.formattedTime }}</time
+                      >
+                    </div>
+                    <p class="text-sm text-gray-600">{{ eventItem.detail || eventItem.detalle }}</p>
+                    <p
+                      class="mt-2 text-[10px] uppercase font-bold"
+                      [ngClass]="
+                        eventItem.origin === 'HUMANO' || eventItem.origen === 'HUMANO'
+                          ? 'text-blue-600'
+                          : 'text-gray-600'
+                      "
+                    >
+                      {{
+                        'Caso: ' +
+                          (incidentBaseSelected?.trackingCode ||
+                            selectedIncident.trackingCode ||
+                            'S/C') +
+                          ' · ' +
+                          (eventItem.origin === 'HUMANO' || eventItem.origen === 'HUMANO'
+                            ? 'Gestión de operador'
+                            : 'Proceso automático')
+                      }}
+                    </p>
+                  </div>
+                </div>
+              }
+              @if (!incidentBaseSelected?.logEvents?.length) {
+                <div class="pl-7 py-4 text-sm text-gray-600">
+                  No hay registros en la bitácora aún.
+                </div>
+              }
+            </div>
+          </div>
+        }
+        <!-- Panel Evidencias -->
+        @if (activeTab === 'EVIDENCIAS') {
+          <div class="p-5 max-w-6xl">
+            <div class="flex justify-between items-center mb-5">
+              <h4 class="text-sm uppercase tracking-wider font-black text-gray-700">
+                Material adjunto
+              </h4>
+              <span class="text-xs bg-amber-100 text-amber-800 py-1 px-2 rounded-full font-bold"
+                >{{ incidentBaseSelected?.consolidatedEvidence?.length || 0 }} elementos</span
+              >
+            </div>
+            @if (incidentBaseSelected?.consolidatedEvidence?.length) {
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                @for (evidence of incidentBaseSelected!.consolidatedEvidence; track evidence) {
+                  <div
+                    class="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col"
+                  >
+                    <div class="bg-black h-40 flex items-center justify-center relative">
+                      @if (
+                        evidence.type === 'IMAGEN' ||
+                        evidence.type === 'IMAGE' ||
+                        evidence.type === 'FOTO'
+                      ) {
+                        <img
+                          [src]="evidence.content"
+                          [alt]="getEvidenceAlt(evidence)"
+                          loading="lazy"
+                          decoding="async"
+                          class="w-full h-full object-cover"
+                        />
+                      }
+                      @if (evidence.type === 'VIDEO') {
+                        <video
+                          [src]="evidence.content"
+                          controls
+                          class="w-full h-full object-contain"
+                        ></video>
+                      }
+                      @if (evidence.type === 'AUDIO') {
+                        <div class="w-full px-4 flex flex-col items-center">
+                          <span class="text-3xl mb-2">🎙️</span
+                          ><audio [src]="evidence.content" controls class="w-full h-8"></audio>
+                        </div>
+                      }
+                      @if (evidence.type === 'TEXTO') {
+                        <div
+                          class="w-full h-full bg-gray-100 p-4 flex flex-col items-center justify-center text-center overflow-y-auto"
+                        >
+                          <p class="text-xs text-gray-700 italic">"{{ evidence.content }}"</p>
+                        </div>
+                      }
+                      <span
+                        class="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-2 py-1 rounded uppercase"
+                        >{{ evidence.type }}</span
+                      >
+                    </div>
+                    <div class="p-3">
+                      <p class="text-xs font-medium text-gray-700 mb-1 lg:line-clamp-2">
+                        {{ evidence.description || 'Sin descripción' }}
+                      </p>
+                      <div class="flex justify-between items-center text-[10px] text-gray-600">
+                        <span>{{ evidence._formattedDate }}</span><span class="font-mono">{{
+                          evidence._alertCode
+                        }}</span>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div
+                class="rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center text-gray-600 py-10"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-3xl mb-1"
+                  >add_photo_alternate</span
+                >
+                <p class="text-xs font-bold">Sin evidencias adjuntas</p>
+              </div>
+            }
+          </div>
+        }
+        <!-- Panel Alertas -->
+        @if (activeTab === 'ALERTAS') {
+          <div class="p-5 max-w-5xl">
+            <div class="flex justify-between items-center mb-5">
+              <h4 class="text-sm uppercase tracking-wider font-black text-gray-700">
+                Alertas que componen este incidente
+              </h4>
+              <span class="text-xs bg-red-100 text-red-800 py-1 px-2 rounded-full font-bold"
+                >{{ linkedAlerts.length }} alertas</span
+              >
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              @for (alert of linkedAlerts; track alert) {
+                <div
+                  class="bg-white border border-gray-200 rounded-xl overflow-hidden flex flex-col"
+                >
+                  <div class="bg-gray-800 p-3 flex justify-between items-center text-white">
+                    <div class="flex items-center gap-2">
+                      <span class="text-lg">🚨</span>
+                      <div>
+                        <h5 class="font-bold text-sm font-mono tracking-wide">
+                          {{ alert.alertCode }}
+                        </h5>
+                        <p class="text-[10px] text-gray-600">
+                          {{ alert._formattedDate }} {{ alert._formattedTime }}
+                        </p>
+                      </div>
+                    </div>
+                    <span class="text-[10px] font-bold bg-white/20 px-2 py-1 rounded uppercase">{{
+                      alert.emergencyType
+                    }}</span>
+                  </div>
+                  <div class="p-4 flex-1">
+                    @if (alert.reporter) {
+                      <div>
+                        <div class="flex items-center justify-between mb-2">
+                          <h6 class="text-xs font-bold text-gray-700 uppercase">
+                            Datos del Alertante
+                          </h6>
+                          <app-penalty-chip
+                            [level]="getCitizenPenaltyLevel(alert.reporter)"
+                            size="sm"
+                          ></app-penalty-chip>
+                        </div>
+                        <div class="grid grid-cols-2 gap-y-2 text-sm mb-4">
+                          <div>
+                            <p class="text-[10px] text-gray-600">Nombre Completo</p>
+                            <p class="font-medium text-gray-800 lg:truncate">
+                              {{
+                                (alert.reporter.firstName || alert.reporter.nombres || '') +
+                                  ' ' +
+                                  (alert.reporter.lastName || alert.reporter.apellidos || '')
+                              }}
+                            </p>
+                          </div>
+                          <div>
+                            <p class="text-[10px] text-gray-600">DNI</p>
+                            <p class="font-medium text-gray-800">
+                              {{ alert.reporter.dni || 'No registrado' }}
+                            </p>
+                          </div>
+                          <div>
+                            <p class="text-[10px] text-gray-600">Teléfono</p>
+                            <p class="font-medium text-gray-800">
+                              {{
+                                alert.reporter.phone || alert.reporter.telefono || 'Sin teléfono'
+                              }}
+                            </p>
+                          </div>
+                          <div>
+                            <p class="text-[10px] text-gray-600">Email</p>
+                            <p class="font-medium text-gray-800 lg:truncate">
+                              {{ alert.reporter.email || 'Sin correo' }}
+                            </p>
+                          </div>
+                        </div>
+                        @if (getAlertReporterPenalty(alert); as sc) {
+                          <div class="mt-auto pt-3 border-t border-gray-100">
+                            <p class="text-[10px] text-gray-600 mb-1.5">Confiabilidad del Perfil</p>
+                            @if (sc.isPermanentlySuspended) {
+                              <div
+                                class="flex items-center gap-2 bg-red-50 text-red-700 px-3 py-2 rounded-lg text-xs font-bold border border-red-100"
+                              >
+                                <span class="relative flex h-3 w-3"
+                                  ><span
+                                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"
+                                  ></span
+                                  ><span
+                                    class="relative inline-flex rounded-full h-3 w-3 bg-red-500"
+                                  ></span
+                                ></span>
+                                ALERTA: CIUDADANO BLOQUEADO
+                              </div>
+                            }
+                            @if (!sc.isPermanentlySuspended && isReporterTemporaryBlockActive(sc)) {
+                              <div
+                                class="flex items-center gap-2 bg-orange-50 text-orange-700 px-3 py-2 rounded-lg text-xs font-bold border border-orange-100"
+                              >
+                                <span class="h-3 w-3 rounded-full bg-orange-500"></span> Bloqueo
+                                temporal activo hasta
+                                {{ sc.fecha_fin_bloqueo_temporal | date: 'short' }}
+                              </div>
+                            }
+                            @if (
+                              !sc.isPermanentlySuspended &&
+                              !isReporterTemporaryBlockActive(sc) &&
+                              (sc.advertencias_acumuladas ?? 0) > 0
+                            ) {
+                              <div
+                                class="flex items-center gap-2 bg-amber-50 text-amber-700 px-3 py-2 rounded-lg text-xs font-bold border border-amber-100"
+                              >
+                                <span class="h-3 w-3 rounded-full bg-amber-500"></span> Riesgo Medio
+                                ({{ sc.advertencias_acumuladas }}
+                                Advertencias)
+                              </div>
+                            }
+                            @if (
+                              !sc.isPermanentlySuspended &&
+                              !isReporterTemporaryBlockActive(sc) &&
+                              (sc.advertencias_acumuladas ?? 0) === 0
+                            ) {
+                              <div
+                                class="flex items-center gap-2 bg-emerald-50 text-emerald-700 px-3 py-2 rounded-lg text-xs font-bold border border-emerald-100"
+                              >
+                                <span class="h-3 w-3 rounded-full bg-emerald-500"></span> Perfil
+                                Confiable (0 Advertencias)
+                              </div>
+                            }
+                          </div>
+                        }
+                        @if (canPenalizeAlerts) {
+                          <div class="pt-3">
+                            @if (penalizedAlertIds.has(alert.alertId)) {
+                              <p class="text-xs font-bold text-gray-700 flex items-center gap-1">
+                                <span
+                                  aria-hidden="true"
+                                  class="material-symbols-outlined !text-base"
+                                  >gavel</span
+                                >
+                                Alerta ya castigada
+                              </p>
+                            }
+                            @if (!penalizedAlertIds.has(alert.alertId)) {
+                              @if (openedAlertPenaltyId !== alert.alertId) {
+                                <div class="flex gap-2">
+                                  <button
+                                    type="button"
+                                    (click)="onOpenAlertPenalty(alert)"
+                                    class="flex-1 flex items-center justify-center gap-1 border border-red-200 text-red-700 hover:bg-red-50 font-bold py-1.5 px-2 rounded-lg text-xs transition-colors"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="material-symbols-outlined !text-base"
+                                      >gavel</span
+                                    >
+                                    Castigo rápido
+                                  </button>
+                                  <button
+                                    type="button"
+                                    (click)="onNavigateToReporterPenalty(alert)"
+                                    class="flex-1 flex items-center justify-center gap-1 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 font-bold py-1.5 px-2 rounded-lg text-xs transition-colors"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="material-symbols-outlined !text-base"
+                                      >tab</span
+                                    >
+                                    Ir a pestaña Castigos
+                                  </button>
+                                </div>
+                              }
+                              @if (openedAlertPenaltyId === alert.alertId) {
+                                <div class="space-y-2">
+                                  <label
+                                    class="text-[10px] text-gray-700 font-bold uppercase"
+                                    [attr.for]="'motivo-' + alert.alertId"
+                                    >Motivo (obligatorio)</label
+                                  >
+                                  <textarea
+                                    [id]="'motivo-' + alert.alertId"
+                                    [(ngModel)]="alertPenaltyReason"
+                                    rows="2"
+                                    maxlength="500"
+                                    required
+                                    aria-required="true"
+                                    [attr.aria-invalid]="!!alertPenaltyError"
+                                    [attr.aria-describedby]="
+                                      alertPenaltyError ? 'motivo-error-' + alert.alertId : null
+                                    "
+                                    placeholder="Ej.: alerta falsa, no había emergencia en el lugar"
+                                    class="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-red-400 focus-visible:ring-2 focus-visible:ring-red-400 resize-none"
+                                  ></textarea>
+                                  @if (alertPenaltyError) {
+                                    <p
+                                      [id]="'motivo-error-' + alert.alertId"
+                                      class="text-xs font-semibold text-red-700"
+                                      role="alert"
+                                      aria-live="assertive"
+                                    >
+                                      {{ alertPenaltyError }}
+                                    </p>
+                                  }
+                                  <p class="text-[10px] text-gray-700">
+                                    Sube un nivel el castigo del ciudadano (aviso → bloqueo temporal
+                                    24 h → bloqueo permanente).
+                                  </p>
+                                  <div class="flex gap-2">
+                                    <button
+                                      type="button"
+                                      (click)="onCancelAlertPenalty()"
+                                      [disabled]="isPenalizingAlert"
+                                      class="flex-1 border border-gray-300 text-gray-700 hover:bg-gray-50 font-bold py-1.5 rounded-lg text-xs disabled:opacity-50"
+                                    >
+                                      Cancelar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      (click)="onConfirmAlertPenalty(alert)"
+                                      [disabled]="isPenalizingAlert || !alertPenaltyReason.trim()"
+                                      class="flex-1 bg-red-600 text-white hover:bg-red-700 font-bold py-1.5 rounded-lg text-xs disabled:opacity-50"
+                                    >
+                                      {{ isPenalizingAlert ? 'Aplicando…' : 'Confirmar castigo' }}
+                                    </button>
+                                  </div>
+                                </div>
+                              }
+                            }
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <div
+                        class="h-full flex flex-col items-center justify-center text-center text-gray-600 py-6"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="material-symbols-outlined !text-3xl mb-2 opacity-50"
+                          >person_off</span
+                        >
+                        <p class="text-xs font-bold">Datos de usuario no disponibles</p>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+        <!-- Panel Sanciones y Castigos -->
+        @if (activeTab === 'CASTIGOS') {
+          <div class="p-5 max-w-5xl space-y-6">
+            <!-- Encabezado del panel -->
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-rose-50 to-orange-50 border border-rose-100 p-4 rounded-xl"
+            >
+              <div>
+                <div class="flex items-center gap-2">
+                  <span aria-hidden="true" class="material-symbols-outlined text-rose-600 !text-2xl"
+                    >gavel</span
+                  >
+                  <h4 class="text-base font-black text-rose-950">
+                    Gestión de Sanciones a Ciudadanos Alertantes
+                  </h4>
+                </div>
+                <p class="text-xs text-rose-800/80 mt-1 max-w-2xl">
+                  Aplica sanciones disciplinarias a los ciudadanos que emitieron alertas en este
+                  incidente. El sistema agrupa todas las alertas por usuario e incrementa
+                  gradualmente la sanción:
+                  <strong>Aviso &rarr; Bloqueo 24h/72h &rarr; Suspensión Definitiva</strong>.
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span
+                  class="text-xs font-bold text-rose-700 bg-rose-100/70 border border-rose-200 px-3 py-1.5 rounded-lg flex items-center gap-1.5"
+                >
+                  <span aria-hidden="true" class="material-symbols-outlined !text-base"
+                    >verified_user</span
+                  >
+                  {{ uniqueReporters.length }}
+                  {{
+                    uniqueReporters.length === 1
+                      ? 'ciudadano identificado'
+                      : 'ciudadanos identificados'
+                  }}
+                </span>
+              </div>
+            </div>
+            <!-- Si no hay alertas con ciudadano registrado -->
+            @if (uniqueReporters.length === 0) {
+              <div
+                class="p-8 text-center bg-gray-50 border border-dashed border-gray-200 rounded-xl text-gray-700"
+              >
+                <span
+                  aria-hidden="true"
+                  class="material-symbols-outlined !text-4xl text-gray-600 mb-2"
+                  >person_off</span
+                >
+                <p class="text-sm font-bold">
+                  No hay ciudadanos alertantes registrados vinculados a este incidente.
+                </p>
+                <p class="text-xs text-gray-600 mt-1">
+                  Las alertas vinculadas fueron reportadas de forma anónima o no contienen un perfil
+                  de usuario registrado para sancionar.
+                </p>
+              </div>
+            }
+            <!-- Banner informativo si hay alertas anónimas además de alertantes registrados -->
+            @if (uniqueReporters.length > 0 && totalAnonymousAlerts > 0) {
+              <div
+                class="bg-gray-50 border border-gray-200 text-gray-600 px-3.5 py-2 rounded-lg text-xs flex items-center gap-2"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined !text-base text-gray-600"
+                  >info</span
+                >
+                <span
+                  >Este incidente incluye
+                  <strong>{{ totalAnonymousAlerts }} alerta(s) anónima(s)</strong> no asociadas a
+                  ningún ciudadano registrado.</span
+                >
+              </div>
+            }
+            <!-- Selector de ciudadanos alertantes identificados en el incidente -->
+            @if (uniqueReporters.length > 0) {
+              <div>
+                <label
+                  class="block text-xs font-bold uppercase tracking-wider text-gray-600 mb-2.5"
+                >
+                  Ciudadanos alertantes identificados en este incidente ({{
+                    uniqueReporters.length
+                  }})
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  @for (u of uniqueReporters; track u) {
+                    <div
+                      appKeyClick
+                      (click)="onSelectReporterForPenalty(u)"
+                      [ngClass]="{
+                        'border-rose-500 ring-2 ring-rose-200 bg-rose-50/30':
+                          selectedPenaltyReporter?.id === u.id,
+
+                        'border-gray-200 bg-white hover:border-gray-300 cursor-pointer':
+                          selectedPenaltyReporter?.id !== u.id
+                      }"
+                      class="p-4 rounded-xl border transition-all flex flex-col justify-between shadow-sm hover:shadow-md"
+                    >
+                      <div>
+                        <div class="flex items-center justify-between mb-2">
+                          <span
+                            class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200"
+                          >
+                            {{ u.totalAlerts }}
+                            {{ u.totalAlerts === 1 ? 'alerta reportada' : 'alertas reportadas' }}
+                          </span>
+                          <app-penalty-chip
+                            [level]="getCitizenPenaltyLevel(u.reporter)"
+                            size="sm"
+                          ></app-penalty-chip>
+                        </div>
+                        <div>
+                          <p class="font-bold text-sm text-gray-800 lg:truncate">
+                            {{
+                              (u.reporter.firstName || u.reporter.nombres || '') +
+                                ' ' +
+                                (u.reporter.lastName || u.reporter.apellidos || '')
+                            }}
+                          </p>
+                          <p class="text-xs text-gray-700 mt-1 flex items-center gap-1">
+                            <span
+                              aria-hidden="true"
+                              class="material-symbols-outlined !text-xs text-gray-600"
+                              >badge</span
+                            >
+                            DNI: {{ u.reporter.dni || 'N/D' }}
+                          </p>
+                          <p
+                            class="text-xs text-gray-700 mt-0.5 flex items-center gap-1 lg:truncate"
+                          >
+                            <span
+                              aria-hidden="true"
+                              class="material-symbols-outlined !text-xs text-gray-600"
+                              >call</span
+                            >
+                            {{ u.reporter.phone || u.reporter.telefono || 'Sin teléfono' }}
+                          </p>
+                          <p
+                            class="text-xs text-gray-700 mt-0.5 flex items-center gap-1 lg:truncate"
+                          >
+                            <span
+                              aria-hidden="true"
+                              class="material-symbols-outlined !text-xs text-gray-600"
+                              >mail</span
+                            >
+                            {{ u.reporter.email || 'Sin correo' }}
+                          </p>
+                        </div>
+                        <!-- Alertas asociadas a este usuario -->
+                        <div class="mt-3 pt-2.5 border-t border-gray-100">
+                          <p
+                            class="text-[10px] text-gray-600 font-bold uppercase tracking-wider mb-1"
+                          >
+                            Alertas en este caso:
+                          </p>
+                          <div class="flex flex-wrap gap-1">
+                            @for (cod of u.alertCodes; track cod) {
+                              <span
+                                class="text-[10px] font-mono font-bold bg-gray-100 text-gray-700 px-1.5 py-0.5 rounded border border-gray-200"
+                              >
+                                {{ cod }}
+                              </span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        class="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between text-[11px]"
+                      >
+                        @if (isUserPenalizedInIncident(u.id)) {
+                          <span class="text-rose-600 font-bold flex items-center gap-1">
+                            <span aria-hidden="true" class="material-symbols-outlined !text-xs"
+                              >gavel</span
+                            >
+                            Sancionado en este caso
+                          </span>
+                        }
+                        @if (
+                          !isUserPenalizedInIncident(u.id) && getCitizenPenaltyLevel(u.reporter) > 0
+                        ) {
+                          <span class="text-amber-700 font-bold flex items-center gap-1">
+                            <span aria-hidden="true" class="material-symbols-outlined !text-xs"
+                              >warning</span
+                            >
+                            Sanciones previas
+                          </span>
+                        }
+                        @if (
+                          !isUserPenalizedInIncident(u.id) &&
+                          getCitizenPenaltyLevel(u.reporter) === 0
+                        ) {
+                          <span class="text-emerald-700 font-medium flex items-center gap-1">
+                            <span aria-hidden="true" class="material-symbols-outlined !text-xs"
+                              >verified</span
+                            >
+                            Perfil limpio
+                          </span>
+                        }
+                        <span
+                          class="text-rose-600 font-bold flex items-center gap-0.5 hover:underline"
+                        >
+                          {{
+                            selectedPenaltyReporter?.id === u.id ? 'Seleccionado ✓' : 'Sancionar →'
+                          }}
+                        </span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+            <!-- Formulario de aplicación de sanción si hay ciudadano seleccionado -->
+            @if (selectedPenaltyReporter) {
+              <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-5">
+                <div
+                  class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100"
+                >
+                  <div>
+                    <span
+                      class="text-[10px] uppercase font-bold tracking-wider text-rose-600 bg-rose-50 px-2 py-0.5 rounded"
+                      >Ciudadano a sancionar</span
+                    >
+                    <h5 class="text-base font-black text-gray-900 mt-1">
+                      {{
+                        (selectedPenaltyReporter.reporter.firstName ||
+                          selectedPenaltyReporter.reporter.nombres ||
+                          '') +
+                          ' ' +
+                          (selectedPenaltyReporter.reporter.lastName ||
+                            selectedPenaltyReporter.reporter.apellidos ||
+                            '')
+                      }}
+                    </h5>
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-gray-700 mt-1">
+                      <span
+                        ><strong>DNI:</strong>
+                        {{ selectedPenaltyReporter.reporter.dni || 'N/D' }}</span
+                      >
+                      <span
+                        ><strong>Tel:</strong>
+                        {{
+                          selectedPenaltyReporter.reporter.phone ||
+                            selectedPenaltyReporter.reporter.telefono ||
+                            'N/D'
+                        }}</span
+                      >
+                      <span
+                        ><strong>Correo:</strong>
+                        {{ selectedPenaltyReporter.reporter.email || 'N/D' }}</span
+                      >
+                      <span
+                        ><strong>Alertas en este caso:</strong>
+                        {{ selectedPenaltyReporter.totalAlerts }}</span
+                      >
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <div class="text-right">
+                      <span class="text-[10px] text-gray-600 block">Nivel actual</span>
+                      <app-penalty-chip
+                        [level]="getCitizenPenaltyLevel(selectedPenaltyReporter.reporter)"
+                        size="md"
+                      ></app-penalty-chip>
+                    </div>
+                  </div>
+                </div>
+                <!-- Banner de estado del alertante: Nivel actual y próxima sanción o bloqueo activo -->
+                @if (canEscalateCitizenPenalty(selectedPenaltyReporter)) {
+                  <div
+                    class="p-4 rounded-xl bg-blue-50/80 border border-blue-200 text-blue-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div class="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        class="material-symbols-outlined text-blue-600 !text-2xl"
+                        >info</span
+                      >
+                      <div class="text-xs">
+                        <p class="font-bold text-sm text-blue-950">Estado actual del alertante</p>
+                        <p class="text-blue-800">
+                          Nivel registrado:
+                          <strong>{{
+                            getPenaltyLevelLabel(
+                              getCitizenPenaltyLevel(selectedPenaltyReporter.reporter)
+                            )
+                          }}</strong>
+                        </p>
+                      </div>
+                    </div>
+                    <div
+                      class="bg-blue-100 border border-blue-300/70 text-blue-900 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5"
+                    >
+                      <span>Siguiente sanción aplicará:</span>
+                      <span class="text-rose-700 font-black">{{
+                        getNextPenaltyLevelLabel(selectedPenaltyReporter)
+                      }}</span>
+                    </div>
+                  </div>
+                }
+                <!-- Banner si el usuario tiene Bloqueo Temporal activo (< 24h) -->
+                @if (
+                  !canEscalateCitizenPenalty(selectedPenaltyReporter) &&
+                  getCitizenPenaltyLevel(selectedPenaltyReporter.reporter) === 2
+                ) {
+                  <div
+                    class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-3"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined text-amber-700 mt-0.5"
+                      >timer</span
+                    >
+                    <div class="text-xs space-y-1">
+                      <p class="font-bold text-sm text-amber-950">
+                        Bloqueo Temporal Activo (24 Horas)
+                      </p>
+                      <p>
+                        El ciudadano tiene una suspensión temporal activa por 24 horas y no puede
+                        emitir alertas.
+                      </p>
+                      <p class="text-amber-800">
+                        Nivel actual: <strong>Nivel 2 (Bloqueo Temporal)</strong>.
+                      </p>
+                      <p class="text-[11px] text-amber-700 mt-1">
+                        No se puede escalar a Nivel 3 hasta que el bloqueo temporal de 24 horas
+                        culmine o sea levantado por administración.
+                      </p>
+                    </div>
+                  </div>
+                }
+                <!-- Banner si el usuario tiene Suspensión Permanente (Nivel 3) -->
+                @if (getCitizenPenaltyLevel(selectedPenaltyReporter.reporter) === 3) {
+                  <div
+                    class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 flex items-start gap-3"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined text-rose-600 mt-0.5"
+                      >block</span
+                    >
+                    <div class="text-xs space-y-1">
+                      <p class="font-bold text-sm text-rose-950">Suspensión Permanente</p>
+                      <p>
+                        El ciudadano cuenta con una sanción de Nivel 3 (Bloqueo Permanente). La
+                        cuenta está suspendida de forma definitiva.
+                      </p>
+                    </div>
+                  </div>
+                }
+                <!-- Si el ciudadano tiene m?ltiples alertas, permitir seleccionar la alerta de referencia no sancionada -->
+                @if (selectedPenaltyReporter.alerts.length > 1) {
+                  <div class="bg-rose-50/50 border border-rose-200 rounded-lg p-3">
+                    <label class="block text-xs font-bold text-rose-950 mb-1.5">
+                      Selecciona la alerta reportada por este ciudadano a asociar como referencia:
+                    </label>
+                    <div class="flex flex-wrap gap-2">
+                      @for (alt of selectedPenaltyReporter.alerts; track alt) {
+                        <button
+                          type="button"
+                          (click)="onSelectPenaltyAlert(alt)"
+                          [ngClass]="
+                            selectedPenaltyAlert?.alertId === alt.alertId
+                              ? 'bg-rose-600 text-white font-black shadow-sm'
+                              : 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50'
+                          "
+                          class="px-3 py-1.5 rounded-lg text-xs transition-all flex items-center gap-1.5 font-mono"
+                        >
+                          <span>{{ alt.alertCode }}</span>
+                          <span class="text-[10px] font-sans opacity-75"
+                            >({{ alt.emergencyType }})</span
+                          >
+                          @if (isAlertPenalized(alt.alertId)) {
+                            <span
+                              class="text-[10px] bg-red-100 text-red-800 px-1 rounded font-sans font-bold"
+                              >Prev. sancionada</span
+                            >
+                          }
+                        </button>
+                      }
+                    </div>
+                    <p class="text-[11px] text-gray-700 mt-1.5">
+                      Alerta de referencia para el castigo:
+                      <strong class="font-mono text-gray-800">{{
+                        selectedPenaltyAlert?.alertCode || 'No seleccionada'
+                      }}</strong>
+                    </p>
+                  </div>
+                }
+                <!-- Selector de Tipo de Falta -->
+                <div>
+                  <label
+                    class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2"
+                  >
+                    Tipo de Infracción cometida
+                  </label>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button
+                      type="button"
+                      (click)="onSelectInfractionType('FALSA_ALARMA')"
+                      [ngClass]="
+                        penaltyInfractionType === 'FALSA_ALARMA'
+                          ? 'bg-rose-600 text-white shadow-sm'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      "
+                      class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all"
+                    >
+                      <span aria-hidden="true" class="material-symbols-outlined !text-base"
+                        >notification_important</span
+                      >
+                      Falsa Alarma
+                    </button>
+                    <button
+                      type="button"
+                      (click)="onSelectInfractionType('CONDUCTA_CHAT')"
+                      [ngClass]="
+                        penaltyInfractionType === 'CONDUCTA_CHAT'
+                          ? 'bg-rose-600 text-white shadow-sm'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      "
+                      class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all"
+                    >
+                      <span aria-hidden="true" class="material-symbols-outlined !text-base"
+                        >chat_error</span
+                      >
+                      Conducta en Chat
+                    </button>
+                    <button
+                      type="button"
+                      (click)="onSelectInfractionType('USO_INDEBIDO')"
+                      [ngClass]="
+                        penaltyInfractionType === 'USO_INDEBIDO'
+                          ? 'bg-rose-600 text-white shadow-sm'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      "
+                      class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all"
+                    >
+                      <span aria-hidden="true" class="material-symbols-outlined !text-base"
+                        >warning</span
+                      >
+                      Uso Indebido
+                    </button>
+                    <button
+                      type="button"
+                      (click)="onSelectInfractionType('OTRO')"
+                      [ngClass]="
+                        penaltyInfractionType === 'OTRO'
+                          ? 'bg-rose-600 text-white shadow-sm'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      "
+                      class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold transition-all"
+                    >
+                      <span aria-hidden="true" class="material-symbols-outlined !text-base"
+                        >more_horiz</span
+                      >
+                      Otra Causa
+                    </button>
+                  </div>
+                </div>
+                <!-- Si el nivel siguiente amerita bloqueo temporal, permitir seleccionar duración -->
+                @if (getCitizenPenaltyLevel(selectedPenaltyReporter.reporter) === 1) {
+                  <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-bold text-amber-900 flex items-center gap-1">
+                        <span
+                          aria-hidden="true"
+                          class="material-symbols-outlined !text-base text-amber-700"
+                          >timer</span
+                        >
+                        Esta falta corresponde a Bloqueo Temporal (Nivel 2)
+                      </span>
+                      <span class="text-[11px] text-amber-800 font-bold"
+                        >Duración del bloqueo:</span
+                      >
+                    </div>
+                    <div class="flex gap-2">
+                      @for (p of penaltyHoursPresets; track p) {
+                        <button
+                          type="button"
+                          (click)="onSelectBlockHours(p.hours)"
+                          [ngClass]="
+                            penaltyTemporaryBlockHours === p.hours
+                              ? 'bg-amber-700 text-white font-black'
+                              : 'bg-white text-amber-900 border border-amber-300 hover:bg-amber-100'
+                          "
+                          class="py-1 px-3 rounded text-xs font-bold transition-colors"
+                        >
+                          {{ p.label }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                <!-- Motivos frecuentes de ayuda rápida -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-xs font-bold uppercase tracking-wider text-gray-700">
+                      Motivos sugeridos (clic para insertar)
+                    </label>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    @for (reason of frequentPenaltyReasons[penaltyInfractionType]; track reason) {
+                      <button
+                        type="button"
+                        (click)="onUseFrequentReason(reason)"
+                        class="text-[11px] bg-gray-50 border border-gray-200 text-gray-600 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 px-2.5 py-1 rounded-lg transition-colors text-left"
+                      >
+                        + {{ reason }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                <!-- Área de texto del motivo -->
+                <div>
+                  <label
+                    for="penaltyTabReasonInput"
+                    class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1"
+                  >
+                    Detalle y Justificación del Castigo <span class="text-rose-600">*</span>
+                  </label>
+                  <textarea
+                    id="penaltyTabReasonInput"
+                    [(ngModel)]="penaltyTabReason"
+                    rows="3"
+                    maxlength="500"
+                    [disabled]="!canEscalateCitizenPenalty(selectedPenaltyReporter)"
+                    placeholder="Describa claramente la falta cometida, antecedentes o hallazgos del operador..."
+                    class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-colors disabled:bg-gray-50 disabled:text-gray-600"
+                  ></textarea>
+                  <div class="flex justify-between items-center text-[11px] text-gray-600 mt-1">
+                    <span
+                      >Mínimo 5 caracteres. Se registrará automáticamente en la bitácora del
+                      incidente.</span
+                    >
+                    <span>{{ penaltyTabReason.length }}/500</span>
+                  </div>
+                </div>
+                <!-- Botón de acción -->
+                <div class="pt-2 flex justify-end gap-3">
+                  @if (canPenalizeAlerts) {
+                    <button
+                      type="button"
+                      (click)="onApplyPenaltyFromTab()"
+                      [disabled]="
+                        isApplyingTabPenalty ||
+                        penaltyTabReason.trim().length < 5 ||
+                        !canEscalateCitizenPenalty(selectedPenaltyReporter)
+                      "
+                      class="flex items-center gap-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold py-2.5 px-6 rounded-lg text-sm transition-all shadow-sm"
+                    >
+                      <span aria-hidden="true" class="material-symbols-outlined !text-lg"
+                        >gavel</span
+                      >
+                      {{
+                        isApplyingTabPenalty
+                          ? 'Aplicando sanción...'
+                          : !canEscalateCitizenPenalty(selectedPenaltyReporter)
+                            ? 'Sanción No Disponible'
+                            : 'Aplicar ' + getNextPenaltyLevelLabel(selectedPenaltyReporter)
+                      }}
+                    </button>
+                  }
+                  @if (!canPenalizeAlerts) {
+                    <p
+                      class="text-xs text-amber-700 font-bold bg-amber-50 px-3 py-2 rounded-lg border border-amber-200"
+                    >
+                      Solo operadores y administradores tienen permisos para sancionar alertantes.
+                    </p>
+                  }
+                </div>
+              </div>
+            }
+            <!-- Historial de sanciones del alertante seleccionado -->
+            @if (selectedPenaltyReporter) {
+              <div class="bg-white border border-gray-200 rounded-xl p-5 shadow-sm space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                  <div class="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      class="material-symbols-outlined text-gray-700 !text-xl"
+                      >history</span
+                    >
+                    <h5 class="text-sm font-black text-gray-800">
+                      Historial de Sanciones de este Ciudadano
+                    </h5>
+                  </div>
+                  <button
+                    type="button"
+                    (click)="onLoadReporterPenaltyHistory(selectedPenaltyReporter.id)"
+                    class="text-xs text-rose-600 hover:text-rose-700 font-bold flex items-center gap-1"
+                  >
+                    <span aria-hidden="true" class="material-symbols-outlined !text-sm"
+                      >refresh</span
+                    >
+                    Actualizar
+                  </button>
+                </div>
+                @if (isLoadingPenaltyHistory) {
+                  <div
+                    class="py-6 text-center text-xs text-gray-600 flex items-center justify-center gap-2"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="material-symbols-outlined animate-spin !text-base"
+                      >sync</span
+                    >
+                    Cargando historial de castigos...
+                  </div>
+                }
+                @if (!isLoadingPenaltyHistory && reporterPenaltyHistory.length === 0) {
+                  <div class="py-6 text-center text-gray-600">
+                    <span
+                      aria-hidden="true"
+                      class="material-symbols-outlined !text-3xl opacity-40 mb-1"
+                      >verified_user</span
+                    >
+                    <p class="text-xs font-bold">Sin antecedentes de sanciones previas.</p>
+                    <p class="text-[11px] text-gray-600">
+                      Este ciudadano cuenta con un historial disciplinario limpio.
+                    </p>
+                  </div>
+                }
+                @if (!isLoadingPenaltyHistory && reporterPenaltyHistory.length > 0) {
+                  <div class="space-y-2">
+                    @for (h of reporterPenaltyHistory; track h) {
+                      <div
+                        class="p-3 bg-gray-50 rounded-lg border border-gray-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      >
+                        <div class="space-y-1">
+                          <div class="flex items-center gap-2">
+                            <span
+                              [ngClass]="{
+                                'bg-rose-100 text-rose-800': h.action === 'APLICAR',
+
+                                'bg-emerald-100 text-emerald-800': h.action === 'LEVANTAR',
+
+                                'bg-amber-100 text-amber-800': h.action === 'ACTUALIZAR'
+                              }"
+                              class="px-2 py-0.5 rounded text-[10px] font-black uppercase"
+                            >
+                              {{ h.action }}
+                            </span>
+                            <span class="font-bold text-gray-800">
+                              {{ h.previousLevelLabel || 'Nivel ' + h.previousLevel }} &rarr;
+                              {{ h.newLevelLabel || 'Nivel ' + h.newLevel }}
+                            </span>
+                          </div>
+                          <p class="text-gray-600 font-medium italic">"{{ h.reason }}"</p>
+                          <div class="flex items-center gap-3 text-[10px] text-gray-600">
+                            @if (h.appliedBy) {
+                              <span>Por: {{ h.appliedBy }}</span>
+                            }
+                          </div>
+                        </div>
+                        <div class="text-right text-[11px] text-gray-600 shrink-0">
+                          {{ h.recordedAt | date: 'dd/MM/yyyy HH:mm' }}
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <!-- ========================================== -->
+      <!-- DRAWER: GUÍA / TUTORIAL -->
+      <!-- ========================================== -->
+      @if (isTutorialOpen) {
+        <aside
+          class="absolute top-0 right-0 h-full w-full sm:w-[22.5rem] max-w-full bg-white border-l border-gray-200 flex flex-col z-40 shadow-2xl civic-side-panel"
+        >
+          <div
+            class="h-16 shrink-0 flex items-center justify-between px-4 border-b border-gray-100 bg-indigo-600 text-white"
+          >
+            <div class="flex items-center gap-2">
+              <span aria-hidden="true" class="material-symbols-outlined !text-lg">school</span>
+              <p class="text-sm font-bold">Guía del operador</p>
+            </div>
+            <button
+              aria-label="Guía de esta sección"
+              (click)="onToggleTutorial()"
+              class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <div class="flex-1 overflow-y-auto p-4 space-y-2">
+            <div class="mb-1">
+              <p class="text-[11px] uppercase tracking-wider font-black text-indigo-600 mb-2">
+                Sección activa: {{ activeTab }}
+              </p>
+            </div>
+            @for (tip of tipsByTab[activeTab].full; track tip) {
+              <div class="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
+                <p class="text-sm font-bold text-indigo-900 mb-1">{{ tip[0] }}</p>
+                <p class="text-[12.5px] text-indigo-700/90 leading-relaxed">{{ tip[1] }}</p>
+              </div>
+            }
+          </div>
+          <div class="p-3 border-t border-gray-100 text-[11px] text-gray-600 text-center">
+            Esta guía cambia según la pestaña que tengas abierta.
+          </div>
+        </aside>
+      }
+      <!-- ========================================== -->
+      <!-- DRAWER: SALA DE CRISIS (CHAT) -->
+      <!-- ========================================== -->
+      @if (isChatOpen) {
+        <aside
+          class="absolute top-0 right-0 h-full w-full sm:w-[28.125rem] max-w-full bg-white border-l border-gray-200 flex flex-col z-30 shadow-2xl civic-side-panel"
+        >
+          <div
+            class="h-16 shrink-0 flex items-center justify-between px-4 border-b border-gray-100 bg-gray-900 text-white"
+          >
+            <div class="flex items-center gap-2">
+              <span aria-hidden="true" class="material-symbols-outlined !text-lg">forum</span>
+              <div>
+                <p class="text-sm font-bold leading-tight">Sala de Crisis</p>
+                <p class="text-[10px] text-gray-600 leading-tight">
+                  {{ incidentChat?.trackingCode }}
+                </p>
+              </div>
+            </div>
+            <button
+              aria-label="Cerrar sala de crisis"
+              (click)="onCloseChat()"
+              class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined">close</span>
+            </button>
+          </div>
+          <app-incident-communications
+            class="flex-1 flex flex-col relative"
+            [isOpen]="isChatOpen"
+            [incident]="incidentChat"
+            [canHandle]="canAttend"
+            [canAccess]="incidentChat ? canAccessIncident(incidentChat) : true"
+            [canOperate]="incidentChat ? canOperateChat(incidentChat) : false"
+            (activeChatChanged)="onActiveChatChanged($event)"
+            (closed)="onCloseChat()"
+          >
+          </app-incident-communications>
+        </aside>
+      }
+    </section>
+  }
+</div>
+
+<!-- ========================================== -->
+
+<!-- COMPONENTES DE SUPERPOSICIÓN (Toasts de SSE) -->
+
+<!-- ========================================== -->
+
+@if (toastCurrent) {
+  <div
+    class="fixed top-5 right-5 z-[9999] w-80 bg-white shadow-2xl rounded-xl border-l-4 p-4 transform transition-all duration-300"
+    [ngClass]="{
+      'border-red-500': toastCurrent.gravedad === 'ALTA',
+      'border-yellow-500': toastCurrent.gravedad === 'MEDIA',
+      'border-green-500': toastCurrent.gravedad === 'BAJA',
+      'border-blue-500': toastCurrent.gravedad === 'CHAT' || !toastCurrent.gravedad
+    }"
+  >
+    <div class="flex justify-between items-start">
+      <div class="flex-1">
+        <h4 class="font-bold text-gray-800 text-sm">{{ toastCurrent.titulo }}</h4>
+        @if (toastCurrent.mensaje) {
+          <p class="text-xs text-gray-600 mt-0.5 lg:line-clamp-2">
+            {{ toastCurrent.mensaje }}
+          </p>
+        }
+        <p class="text-xs text-gray-700 mt-1">
+          Incidente: <span class="font-mono font-medium">{{ toastCurrent.codigo }}</span>
+        </p>
+      </div>
+      <button
+        type="button"
+        aria-label="Cerrar aviso"
+        (click)="onCloseToast()"
+        class="text-gray-600 hover:text-gray-600"
+      >
+        <span aria-hidden="true" class="material-symbols-outlined text-lg">close</span>
+      </button>
+    </div>
+  </div>
+}
